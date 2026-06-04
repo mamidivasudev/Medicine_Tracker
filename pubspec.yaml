@@ -1,0 +1,42 @@
+name: mecine_tracker
+description: Family Medicine Reminder — Production Release
+publish_to: 'none'
+version: 1.0.0+1
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.2
+  sqflite: ^2.2.8
+  path: ^1.8.3
+  path_provider: ^2.0.14
+  google_sign_in: ^6.2.1
+  flutter_local_notifications: ^21.0.0
+  workmanager: ^0.9.0+3
+  provider: ^6.1.5+1
+  googleapis: ^16.0.0
+  googleapis_auth: ^2.3.1
+  shared_preferences: ^2.5.5
+  intl: ^0.20.2
+  timezone: ^0.11.0
+  encrypt: ^5.0.1
+  google_fonts: ^6.2.1
+  flutter_timezone: ^3.0.1
+  http: ^1.6.0
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  flutter_launcher_icons: ^0.14.4
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/icon/medicine_reminder.png"
+  min_sdk_android: 21
