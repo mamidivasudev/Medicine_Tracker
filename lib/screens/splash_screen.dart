@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
+import '../services/auth_service.dart';
+import '../db/database.dart';
+import '../services/notification_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -54,6 +57,17 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
     final prefs = await SharedPreferences.getInstance();
     final isLoggedIn = prefs.containsKey('gmail_id');
+    
+    if (isLoggedIn) {
+      try {
+        await AuthService().signInSilently();
+        await AppDatabase().syncMissedDoses();
+        await NotificationService().rescheduleAllActiveMedicines();
+      } catch (e) {
+        print('Error during silent startup initialization: $e');
+      }
+    }
+    
     if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(
       isLoggedIn ? '/dashboard' : '/login',

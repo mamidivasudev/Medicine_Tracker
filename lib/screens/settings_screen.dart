@@ -198,6 +198,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: const Text('Active', style: TextStyle(color: AppColors.teal, fontSize: 11, fontWeight: FontWeight.w600)),
                 ),
               ),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.coral.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.bug_report_rounded, color: AppColors.coral, size: 20),
+                ),
+                title: const Text('Reset Premium State (Debug)', style: TextStyle(color: AppColors.textOnDark, fontWeight: FontWeight.w600, fontSize: 14)),
+                subtitle: const Text('Remove premium access for testing', style: TextStyle(color: AppColors.textSubtle, fontSize: 11)),
+                onTap: () async {
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setBool('isPremium', false);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Premium status reset to Free Tier. Restart app to see changes.')),
+                    );
+                  }
+                },
+              ),
             ],
           ),
         ],

@@ -41,7 +41,7 @@ class VaultSyncService {
     };
 
     final jsonStr = json.encode(snapshot);
-    final payload = encryptBackup ? _crypto.encrypt(jsonStr) : jsonStr;
+    final payload = encryptBackup ? await _crypto.encrypt(jsonStr) : jsonStr;
 
     final dir = folderPath != null ? Directory(folderPath) : await getApplicationDocumentsDirectory();
     final file = File(p.join(dir.path, 'mecine_tracker_backup_${DateTime.now().millisecondsSinceEpoch}.json'));
@@ -64,7 +64,7 @@ class VaultSyncService {
 
     // read backup (decrypt if needed)
     final raw = await File(backupFilePath).readAsString();
-    final jsonStr = encryptBackup ? _crypto.decrypt(raw) : raw;
+    final jsonStr = encryptBackup ? await _crypto.decrypt(raw) : raw;
     final Map<String, dynamic> data = json.decode(jsonStr);
 
     final db = await AppDatabase().database;

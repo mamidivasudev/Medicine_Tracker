@@ -1,9 +1,30 @@
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart' hide NotificationVisibility;
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'dart:typed_data';
 import '../models/medicine.dart';
+import '../db/database.dart';
+import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
+import 'package:flutter_overlay_window/flutter_overlay_window.dart';
+import 'dart:convert';
+
+@pragma('vm:entry-point')
+void overlayAlarmCallback(int id, Map<String, dynamic> params) async {
+  // Show the overlay window in full screen
+  await FlutterOverlayWindow.showOverlay(
+    enableDrag: false,
+    flag: OverlayFlag.defaultFlag,
+    alignment: OverlayAlignment.center,
+    visibility: NotificationVisibility.visibilityPublic,
+    positionGravity: PositionGravity.auto,
+    height: WindowSize.matchParent,
+    width: WindowSize.matchParent,
+  );
+  
+  // Pass the medicine data to the overlay
+  await FlutterOverlayWindow.shareData(jsonEncode(params));
+}
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -21,10 +42,14 @@ class NotificationService {
       print('Could not get local timezone: $e');
     }
 
-    const AndroidInitializationSettings initializationSettingsAndroid = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const AndroidInitializationSettings initializationSettingsAndroid = AndroidInitializationSettings('@mipmap/launcher_icon');
     const InitializationSettings initializationSettings = InitializationSettings(android: initializationSettingsAndroid);
     
-    await flutterLocalNotificationsPlugin.initialize(settings: initializationSettings);
+    try {
+      await flutterLocalNotificationsPlugin.initialize(settings: initializationSettings);
+    } catch (e) {
+      print('Error initializing notifications: $e');
+    }
   }
 
   Future<void> requestPermissions() async {
@@ -83,6 +108,44 @@ class NotificationService {
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.time,
       );
+
+      // Schedule the overlay alarm
+      await AndroidAlarmManager.oneShotAt(
+        scheduledDate,
+        notificationId,
+        overlayAlarmCallback,
+        exact: true,
+        wakeup: true,
+        rescheduleOnReboot: true,
+        params: {
+          'medicineId': medicine.id,
+          'medicineName': medicine.medicineName,
+          'dosage': medicine.dosage,
+        },
+      );
+    }
+  }
+
+  Future<void> rescheduleAllActiveMedicines() async {
+    // 1. Cancel all existing to avoid duplicates
+    await cancelAll();
+    
+    // 2. Fetch all medicines from DB
+    try {
+      final db = await AppDatabase().database;
+      final List<Map<String, dynamic>> maps = await db.query('medicine');
+      
+      final now = DateTime.now();
+      for (final map in maps) {
+        final medicine = Medicine.fromJson(map);
+        // Only schedule if the course hasn't expired
+        final endDate = DateTime.parse(medicine.endDate);
+        if (endDate.isAfter(DateTime(now.year, now.month, now.day))) {
+          await scheduleDailyMedicineNotification(medicine);
+        }
+      }
+    } catch (e) {
+      print('Error rescheduling notifications: $e');
     }
   }
 }

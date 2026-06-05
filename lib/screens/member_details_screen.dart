@@ -244,21 +244,6 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const Spacer(),
-                  if (!_isSelectionMode)
-                    TextButton(
-                      onPressed: () async {
-                        final res = await Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => AddMedicineScreen(memberId: widget.member.id!),
-                          ),
-                        );
-                        if (res == true) setState(() {});
-                      },
-                      child: const Text(
-                        '+ Add Medicine',
-                        style: TextStyle(color: AppColors.teal, fontWeight: FontWeight.bold, fontSize: 14),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -335,6 +320,28 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
           const SliverToBoxAdapter(child: SizedBox(height: 80)),
         ],
       ),
+      floatingActionButton: _isSelectionMode
+          ? null
+          : FloatingActionButton.extended(
+              heroTag: 'add_medicine_fab',
+              onPressed: () async {
+                final res = await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AddMedicineScreen(memberId: widget.member.id!),
+                  ),
+                );
+                if (res == true) setState(() {});
+              },
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              focusElevation: 0,
+              hoverElevation: 0,
+              highlightElevation: 0,
+              label: const Text(
+                '+ Add Medicine',
+                style: TextStyle(color: AppColors.teal, fontWeight: FontWeight.w700, fontSize: 16),
+              ),
+            ),
     );
   }
 }

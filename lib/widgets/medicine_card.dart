@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../models/medicine.dart';
 import '../theme/app_theme.dart';
 import '../screens/medicine_history_screen.dart';
+import '../screens/subscription_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../db/database.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -34,11 +36,22 @@ class MedicineCard extends StatefulWidget {
 
 class _MedicineCardState extends State<MedicineCard> {
   int _takenToday = 0;
+  bool _isPremium = false;
 
   @override
   void initState() {
     super.initState();
+    _loadPremiumState();
     _loadTakenCount();
+  }
+
+  Future<void> _loadPremiumState() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(() {
+        _isPremium = prefs.getBool('isPremium') ?? false;
+      });
+    }
   }
 
   @override
@@ -163,7 +176,7 @@ class _MedicineCardState extends State<MedicineCard> {
   Widget build(BuildContext context) {
     final slots = _timeSlots;
     final expired = _isExpired;
-    final lowStock = _isLowStock;
+    final lowStock = _isPremium && _isLowStock;
 
     // Border color priority: selected > expired > normal
     Color borderColor = AppColors.navyLight.withValues(alpha: 0.6);
@@ -329,17 +342,27 @@ class _MedicineCardState extends State<MedicineCard> {
                   // History button
                   if (!widget.isSelected)
                     IconButton(
-                      icon: const Icon(Icons.history_rounded, size: 20, color: AppColors.textSubtle),
-                      tooltip: 'Dose History',
+                      icon: Icon(Icons.history_rounded, size: 20, color: _isPremium ? AppColors.textSubtle : AppColors.textSubtle.withOpacity(0.5)),
+                      tooltip: _isPremium ? 'Dose History' : 'Dose History (Premium)',
                       onPressed: () async {
-                        final changed = await Navigator.push<bool>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => MedicineHistoryScreen(medicine: widget.medicine),
-                          ),
-                        );
-                        if (changed == true) {
-                          widget.onHistoryChanged?.call();
+                        if (_isPremium) {
+                          final changed = await Navigator.push<bool>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => MedicineHistoryScreen(medicine: widget.medicine),
+                            ),
+                          );
+                          if (changed == true) {
+                            widget.onHistoryChanged?.call();
+                          }
+                        } else {
+                          final res = await Navigator.push<bool>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const SubscriptionScreen(),
+                            ),
+                          );
+                          if (res == true) _loadPremiumState();
                         }
                       },
                     ),
@@ -467,7 +490,9 @@ class _MedicineCardState extends State<MedicineCard> {
                         Text(
                           widget.medicine.currentStock <= 0
                               ? 'Out of stock'
-                              : 'Tablets Left : ${widget.medicine.currentStock}',
+                              : _isPremium 
+                                  ? 'Tablets Left : ${widget.medicine.currentStock}'
+                                  : 'Stock: Premium Feature',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,

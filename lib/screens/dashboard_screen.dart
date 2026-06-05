@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../db/database.dart';
 import '../models/member.dart';
@@ -13,6 +14,7 @@ import '../theme/app_theme.dart';
 import '../widgets/member_card.dart';
 import '../widgets/stats_header.dart';
 import 'add_member_screen.dart';
+import 'subscription_screen.dart';
 import 'member_details_screen.dart';
 import 'settings_screen.dart';
 import 'analytics_screen.dart';
@@ -32,6 +34,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _isSearching = false;
   bool _isLoadingBackup = false;
   bool _isSyncingDrive = false;
+  bool _isPremium = false;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final Set<int> _selectedMemberIds = {};
   final TextEditingController _searchCtrl = TextEditingController();
@@ -41,6 +44,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     _loadUserInfo();
+    _requestPermissions();
+  }
+
+  Future<void> _requestPermissions() async {
+    if (await Permission.systemAlertWindow.isDenied) {
+      final status = await Permission.systemAlertWindow.request();
+      if (!status.isGranted && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please grant "Display over other apps" permission to enable full-screen alarms.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _checkSubscriptionAndAddMember() async {
+    final db = await AppDatabase().database;
+    final countSq = await db.rawQuery('SELECT COUNT(*) FROM family_member');
+    final count = Sqflite.firstIntValue(countSq) ?? 0;
+    
+    if (!_isPremium && count >= 2) {
+      final res = await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+      );
+      if (res == true) _loadUserInfo();
+    } else {
+      final res = await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const AddMemberScreen()),
+      );
+      if (res == true) setState(() {});
+    }
   }
 
   @override
@@ -52,6 +85,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _loadUserInfo() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
+      _isPremium = prefs.getBool('isPremium') ?? false;
       _userName = prefs.getString('display_name') ?? '';
       _userEmail = prefs.getString('gmail_id') ?? '';
       _userPhotoUrl = prefs.getString('photo_url') ?? '';
@@ -439,13 +473,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 // Analytics
                 IconButton(
-                  icon: const Icon(Icons.analytics_rounded,
-                      color: AppColors.textOnDark),
-                  tooltip: 'Health Report',
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const AnalyticsScreen()),
-                  ),
+                  icon: Icon(Icons.analytics_rounded,
+                      color: _isPremium ? AppColors.textOnDark : AppColors.textSubtle),
+                  tooltip: 'Health Report (Premium)',
+                  onPressed: () {
+                    if (_isPremium) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const AnalyticsScreen()),
+                      );
+                    } else {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+                      ).then((res) {
+                        if (res == true) _loadUserInfo();
+                      });
+                    }
+                  },
                 ),
               ],
             ),
@@ -660,14 +703,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       else if (filteredMembers.isEmpty)
                         SliverFillRemaining(
                           child: _EmptyState(
-                            onAddMember: () async {
-                              final res = await Navigator.of(context).push(
-                                MaterialPageRoute(
-                                    builder: (_) =>
-                                        const AddMemberScreen()),
-                              );
-                              if (res == true) setState(() {});
-                            },
+                            onAddMember: _checkSubscriptionAndAddMember,
                           ),
                         )
                       else
@@ -743,12 +779,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ? null
           : FloatingActionButton.extended(
               heroTag: 'add_member_fab',
-              onPressed: () async {
-                final res = await Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AddMemberScreen()),
-                );
-                if (res == true) setState(() {});
-              },
+              onPressed: _checkSubscriptionAndAddMember,
               backgroundColor: Colors.transparent,
               elevation: 0,
               focusElevation: 0,
@@ -822,15 +853,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
             const SizedBox(height: 8),
 
-            // Data management section
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Text(
-                'DATA MANAGEMENT',
+                'DATA MANAGEMENT (PREMIUM)',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontSize: 10,
                   letterSpacing: 1.2,
                   fontWeight: FontWeight.w600,
+                  color: _isPremium ? AppColors.textOnDark : AppColors.textSubtle,
                 ),
               ),
             ),
@@ -839,26 +870,49 @@ class _DashboardScreenState extends State<DashboardScreen> {
               icon: Icons.backup_rounded,
               label: 'Backup Data',
               subtitle: 'Save data to local file',
-              onTap: _isLoadingBackup ? null : _backupLocal,
+              onTap: _isPremium 
+                  ? (_isLoadingBackup ? null : _backupLocal)
+                  : () {
+                      Navigator.pop(context);
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())).then((res) {
+                        if (res == true) _loadUserInfo();
+                      });
+                    },
               trailing: _isLoadingBackup
                   ? const SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.teal),
                     )
-                  : null,
+                  : (!_isPremium ? const Icon(Icons.lock_rounded, size: 14, color: AppColors.textSubtle) : null),
             ),
             _DrawerItem(
               icon: Icons.sync_rounded,
               label: 'Export / Sync',
               subtitle: 'Export data to JSON files',
-              onTap: _syncLocal,
+              onTap: _isPremium 
+                  ? _syncLocal
+                  : () {
+                      Navigator.pop(context);
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())).then((res) {
+                        if (res == true) _loadUserInfo();
+                      });
+                    },
+              trailing: !_isPremium ? const Icon(Icons.lock_rounded, size: 14, color: AppColors.textSubtle) : null,
             ),
             _DrawerItem(
               icon: Icons.restore_rounded,
               label: 'Restore Data',
               subtitle: 'Import from exported files',
-              onTap: _restoreLocal,
+              onTap: _isPremium 
+                  ? _restoreLocal
+                  : () {
+                      Navigator.pop(context);
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())).then((res) {
+                        if (res == true) _loadUserInfo();
+                      });
+                    },
+              trailing: !_isPremium ? const Icon(Icons.lock_rounded, size: 14, color: AppColors.textSubtle) : null,
             ),
 
             const Divider(indent: 16, endIndent: 16, height: 24),
@@ -867,11 +921,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Text(
-                'CLOUD SYNC',
+                'CLOUD SYNC (PREMIUM)',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontSize: 10,
                   letterSpacing: 1.2,
                   fontWeight: FontWeight.w600,
+                  color: _isPremium ? AppColors.textOnDark : AppColors.textSubtle,
                 ),
               ),
             ),
@@ -879,27 +934,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
               icon: Icons.cloud_upload_rounded,
               label: 'Backup to Drive',
               subtitle: 'One-click cloud backup',
-              onTap: _isSyncingDrive ? null : _backupToDrive,
+              onTap: _isPremium 
+                  ? (_isSyncingDrive ? null : _backupToDrive)
+                  : () {
+                      Navigator.pop(context);
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())).then((res) {
+                        if (res == true) _loadUserInfo();
+                      });
+                    },
               trailing: _isSyncingDrive
                   ? const SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.teal),
                     )
-                  : null,
+                  : (!_isPremium ? const Icon(Icons.lock_rounded, size: 14, color: AppColors.textSubtle) : null),
             ),
             _DrawerItem(
               icon: Icons.cloud_download_rounded,
               label: 'Restore from Drive',
               subtitle: 'Restore latest cloud backup',
-              onTap: _isSyncingDrive ? null : _restoreFromDrive,
+              onTap: _isPremium 
+                  ? (_isSyncingDrive ? null : _restoreFromDrive)
+                  : () {
+                      Navigator.pop(context);
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())).then((res) {
+                        if (res == true) _loadUserInfo();
+                      });
+                    },
               trailing: _isSyncingDrive
                   ? const SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.teal),
                     )
-                  : null,
+                  : (!_isPremium ? const Icon(Icons.lock_rounded, size: 14, color: AppColors.textSubtle) : null),
             ),
 
             const Divider(indent: 16, endIndent: 16, height: 24),

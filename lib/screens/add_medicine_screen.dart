@@ -739,54 +739,55 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.cardDark,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.navyLight.withOpacity(0.6)),
       ),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: initiallyExpanded,
-          onExpansionChanged: (isExpanded) {
-            FocusScope.of(context).unfocus();
-          },
-          tilePadding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          iconColor: AppColors.textSubtle,
-          collapsedIconColor: AppColors.textSubtle,
-          leading: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppColors.teal.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 16, color: AppColors.teal),
-          ),
-          title: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Text(
-                title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 15,
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppColors.teal.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 16, color: AppColors.teal),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Row(
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
+                    ),
+                    if (trailingSubtitle != null) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: trailingSubtitle!,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              if (trailingSubtitle != null) ...[
-                const SizedBox(width: 8),
-                trailingSubtitle!,
-              ],
             ],
           ),
-          children: [
-            const Divider(height: 1, color: AppColors.navyLight),
-            const SizedBox(height: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: children,
-            ),
-          ],
-        ),
+          const SizedBox(height: 16),
+          const Divider(height: 1, color: AppColors.navyLight),
+          const SizedBox(height: 16),
+          ...children,
+        ],
       ),
     );
   }
