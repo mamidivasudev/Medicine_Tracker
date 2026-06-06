@@ -80,9 +80,9 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.navyDark,
+      backgroundColor: AppColors.bgWhite,
       appBar: AppBar(
-        backgroundColor: AppColors.navyDark,
+        backgroundColor: AppColors.bgSurface,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
           onPressed: () => Navigator.pop(context),
@@ -105,20 +105,30 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                 margin: const EdgeInsets.only(bottom: 28),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.teal.withOpacity(0.15),
-                  border: Border.all(color: AppColors.teal.withOpacity(0.5), width: 2),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.primaryLight, AppColors.primaryDark],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withOpacity(0.3),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
                 ),
                 child: Center(
                   child: _nameCtrl.text.isEmpty
-                      ? const Icon(Icons.person_rounded, size: 36, color: AppColors.teal)
+                      ? const Icon(Icons.person_rounded, size: 36, color: Colors.white)
                       : Text(
                           _nameCtrl.text.trim().isNotEmpty
                               ? _nameCtrl.text.trim()[0].toUpperCase()
                               : '?',
                           style: const TextStyle(
                             fontSize: 32,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.teal,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
                           ),
                         ),
                 ),
@@ -131,7 +141,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
             TextFormField(
               controller: _nameCtrl,
               autofocus: !_isEditing,
-              style: const TextStyle(color: AppColors.textOnDark),
+              style: const TextStyle(color: AppColors.textPrimary),
               decoration: const InputDecoration(
                 hintText: 'e.g. John Doe',
                 prefixIcon: Icon(Icons.person_outline_rounded),
@@ -152,7 +162,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
             const SizedBox(height: 8),
             TextFormField(
               controller: _ageCtrl,
-              style: const TextStyle(color: AppColors.textOnDark),
+              style: const TextStyle(color: AppColors.textPrimary),
               decoration: const InputDecoration(
                 hintText: 'e.g. 45',
                 prefixIcon: Icon(Icons.cake_outlined),
@@ -175,17 +185,17 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
             const SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(
-                color: AppColors.navyLight.withOpacity(0.6),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.navyLight),
+                color: AppColors.bgSubtle,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.borderLight),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
                   value: _relation,
                   isExpanded: true,
-                  dropdownColor: AppColors.navyMid,
-                  style: const TextStyle(color: AppColors.textOnDark, fontFamily: 'Poppins'),
+                  dropdownColor: AppColors.bgSurface,
+                  style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
                   icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textSubtle),
                   items: _relations.map((r) => DropdownMenuItem(
                     value: r,
@@ -224,11 +234,11 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.teal.withOpacity(0.2)
-                            : AppColors.navyLight.withOpacity(0.4),
+                            ? AppColors.primary.withOpacity(0.12)
+                            : AppColors.bgSubtle,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: isSelected ? AppColors.teal : AppColors.navyLight,
+                          color: isSelected ? AppColors.primary : AppColors.borderLight,
                           width: isSelected ? 2 : 1,
                         ),
                       ),
@@ -238,7 +248,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: isSelected ? AppColors.teal : AppColors.textSubtle,
+                          color: isSelected ? AppColors.primary : AppColors.textSubtle,
                         ),
                       ),
                     ),
@@ -260,15 +270,12 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                           final confirm = await showDialog<bool>(
                             context: context,
                             builder: (_) => AlertDialog(
-                              backgroundColor: AppColors.navyMid,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                               title: Text('Update Member', style: Theme.of(context).textTheme.headlineMedium),
                               content: Text('Do you want to update this member?', style: Theme.of(context).textTheme.bodyLarge),
                               actions: [
                                 TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
                                 ElevatedButton(
                                   onPressed: () => Navigator.pop(context, true),
-                                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.teal),
                                   child: const Text('Update'),
                                 ),
                               ],

@@ -96,12 +96,12 @@ class _MedicineCardState extends State<MedicineCard> {
       limit: 1,
     );
 
-    if (logs.isNotEmpty) {
+      if (logs.isNotEmpty) {
       final log = logs.first;
       // Delete the log
       await db.delete('medicine_log', where: 'id = ?', whereArgs: [log['id']]);
-      // Revert stock
-      if (log['status'] == 'Taken') {
+      // Revert stock only if medicine is Pills
+      if (log['status'] == 'Taken' && widget.medicine.medicineType == 'Pills') {
         await db.rawUpdate(
           'UPDATE medicine SET current_stock = current_stock + 1 WHERE id = ?',
           [widget.medicine.id]
@@ -121,7 +121,7 @@ class _MedicineCardState extends State<MedicineCard> {
     } catch (_) { return false; }
   }
 
-  bool get _isLowStock => widget.medicine.currentStock > 0 && widget.medicine.currentStock <= 5;
+  bool get _isLowStock => widget.medicine.medicineType == 'Pills' && widget.medicine.currentStock > 0 && widget.medicine.currentStock <= 5;
 
   List<_TimeSlot> get _timeSlots {
     final slots = <_TimeSlot>[];
@@ -179,9 +179,9 @@ class _MedicineCardState extends State<MedicineCard> {
     final lowStock = _isPremium && _isLowStock;
 
     // Border color priority: selected > expired > normal
-    Color borderColor = AppColors.navyLight.withValues(alpha: 0.6);
-    if (widget.isSelected) borderColor = AppColors.teal;
-    else if (expired) borderColor = AppColors.coral.withValues(alpha: 0.6);
+    Color borderColor = AppColors.borderLight;
+    if (widget.isSelected) borderColor = AppColors.primary;
+    else if (expired) borderColor = AppColors.coral.withValues(alpha: 0.5);
 
     return GestureDetector(
       onTap: widget.onTapCard,
@@ -191,17 +191,17 @@ class _MedicineCardState extends State<MedicineCard> {
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         decoration: BoxDecoration(
           color: widget.isSelected
-              ? AppColors.teal.withValues(alpha: 0.1)
+              ? AppColors.primarySurface
               : expired
                   ? AppColors.coral.withValues(alpha: 0.04)
-                  : AppColors.cardDark,
-          borderRadius: BorderRadius.circular(16),
+                  : AppColors.bgSurface,
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: borderColor, width: widget.isSelected ? 2 : 1),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.15),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -302,13 +302,13 @@ class _MedicineCardState extends State<MedicineCard> {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: widget.isSelected
-                          ? AppColors.teal.withValues(alpha: 0.25)
-                          : AppColors.teal.withValues(alpha: 0.12),
+                          ? AppColors.primary.withValues(alpha: 0.2)
+                          : AppColors.primarySurface,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: widget.isSelected
-                        ? const Icon(Icons.check_rounded, size: 22, color: AppColors.teal)
-                        : const Icon(Icons.medication_liquid_rounded, size: 22, color: AppColors.teal),
+                        ? const Icon(Icons.check_rounded, size: 22, color: AppColors.primary)
+                        : const Icon(Icons.medication_liquid_rounded, size: 22, color: AppColors.primary),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -326,7 +326,7 @@ class _MedicineCardState extends State<MedicineCard> {
                             widget.medicine.dosage!,
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               fontSize: 12,
-                              color: AppColors.teal,
+                              color: AppColors.primary,
                             ),
                           ),
                       ],
@@ -380,8 +380,6 @@ class _MedicineCardState extends State<MedicineCard> {
                         final confirm = await showDialog<bool>(
                           context: context,
                           builder: (_) => AlertDialog(
-                            backgroundColor: AppColors.navyMid,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                             title: Text('Delete Medicine', style: Theme.of(context).textTheme.headlineMedium),
                             content: Text('Do you want to delete this medicine?', style: Theme.of(context).textTheme.bodyLarge),
                             actions: [
@@ -464,9 +462,9 @@ class _MedicineCardState extends State<MedicineCard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0x06FFFFFF),
-                  border: Border(top: BorderSide(color: AppColors.navyLight.withValues(alpha: 0.3))),
-                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
+                  color: AppColors.bgSubtle,
+                  border: Border(top: BorderSide(color: AppColors.borderLight)),
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -474,40 +472,44 @@ class _MedicineCardState extends State<MedicineCard> {
                     Row(
                       children: [
                         Icon(
-                          widget.medicine.currentStock <= 0
-                              ? Icons.inventory_2_rounded
-                              : lowStock
-                                  ? Icons.warning_amber_rounded
-                                  : Icons.inventory_2_outlined,
+                          widget.medicine.medicineType == 'Pills'
+                              ? (widget.medicine.currentStock <= 0
+                                  ? Icons.inventory_2_rounded
+                                  : lowStock
+                                      ? Icons.warning_amber_rounded
+                                      : Icons.inventory_2_outlined)
+                              : Icons.category_outlined,
                           size: 14,
-                          color: widget.medicine.currentStock <= 0
+                          color: widget.medicine.medicineType == 'Pills' && widget.medicine.currentStock <= 0
                               ? AppColors.coral
-                              : lowStock
+                              : widget.medicine.medicineType == 'Pills' && lowStock
                                   ? AppColors.amber
                                   : AppColors.textSubtle,
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          widget.medicine.currentStock <= 0
-                              ? 'Out of stock'
-                              : _isPremium 
-                                  ? 'Tablets Left : ${widget.medicine.currentStock}'
-                                  : 'Stock: Premium Feature',
+                          widget.medicine.medicineType == 'Pills'
+                              ? (widget.medicine.currentStock <= 0
+                                  ? 'Out of stock'
+                                  : _isPremium 
+                                      ? 'Tablets Left : ${widget.medicine.currentStock}'
+                                      : 'Stock: Premium Feature')
+                              : 'Form: ${widget.medicine.medicineType}',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: widget.medicine.currentStock <= 0
+                            color: widget.medicine.medicineType == 'Pills' && widget.medicine.currentStock <= 0
                                 ? AppColors.coral
-                                : lowStock
+                                : widget.medicine.medicineType == 'Pills' && lowStock
                                     ? AppColors.amber
-                                    : AppColors.teal,
+                                    : AppColors.primary,
                           ),
                         ),
                       ],
                     ),
                     _MarkTakenButton(
                       onTaken: widget.onTaken,
-                      disabled: widget.medicine.currentStock <= 0,
+                      disabled: widget.medicine.medicineType == 'Pills' && widget.medicine.currentStock <= 0,
                       takenToday: _takenToday,
                       totalSlots: slots.length,
                     ),
@@ -589,8 +591,8 @@ class _MarkTakenButtonState extends State<_MarkTakenButton> {
         icon: const Icon(Icons.check_circle_rounded, size: 16, color: Colors.white),
         label: const Text('Taken!', style: TextStyle(color: Colors.white)),
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.teal,
-          disabledBackgroundColor: AppColors.teal,
+          backgroundColor: AppColors.primary,
+          disabledBackgroundColor: AppColors.primary,
           disabledForegroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
           minimumSize: const Size(0, 32),

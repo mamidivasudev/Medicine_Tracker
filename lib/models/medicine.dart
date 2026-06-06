@@ -11,6 +11,7 @@ class Medicine {
   String? shopName;
   String? shopNumber;
   String? shopAddress;
+  String medicineType;
 
   Medicine({
     this.id,
@@ -25,6 +26,7 @@ class Medicine {
     this.shopName,
     this.shopNumber,
     this.shopAddress,
+    this.medicineType = 'Pills',
   });
 
   factory Medicine.fromJson(Map<String, dynamic> j) => Medicine(
@@ -40,6 +42,7 @@ class Medicine {
         shopName: j['shop_name'] as String?,
         shopNumber: j['shop_number'] as String?,
         shopAddress: j['shop_address'] as String?,
+        medicineType: j['medicine_type'] as String? ?? 'Pills',
       );
 
   Map<String, dynamic> toJson() => {
@@ -55,5 +58,6 @@ class Medicine {
         'shop_name': shopName,
         'shop_number': shopNumber,
         'shop_address': shopAddress,
+        'medicine_type': medicineType,
       };
 }

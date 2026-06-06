@@ -14,6 +14,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _lowStockAlerts = true;
   bool _expiryAlerts = true;
   int _lowStockThreshold = 5;
+  bool _use24HourFormat = true;
 
   @override
   void initState() {
@@ -28,6 +29,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _lowStockAlerts = prefs.getBool('notif_low_stock') ?? true;
       _expiryAlerts = prefs.getBool('notif_expiry') ?? true;
       _lowStockThreshold = prefs.getInt('low_stock_threshold') ?? 5;
+      _use24HourFormat = prefs.getBool('use_24hr_format') ?? true;
     });
   }
 
@@ -40,9 +42,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.navyDark,
+      backgroundColor: AppColors.bgWhite,
       appBar: AppBar(
-        backgroundColor: AppColors.navyDark,
+        backgroundColor: AppColors.bgSurface,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
           onPressed: () => Navigator.pop(context),
@@ -125,7 +127,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               const Text(
                                 'Low Stock Warning Threshold',
                                 style: TextStyle(
-                                  color: AppColors.textOnDark,
+                                  color: AppColors.textPrimary,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 14,
                                 ),
@@ -144,7 +146,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       data: SliderTheme.of(context).copyWith(
                         activeTrackColor: AppColors.amber,
                         thumbColor: AppColors.amber,
-                        inactiveTrackColor: AppColors.navyLight,
+                        inactiveTrackColor: AppColors.borderLight,
                         overlayColor: AppColors.amber.withValues(alpha: 0.2),
                       ),
                       child: Slider(
@@ -173,6 +175,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 20),
 
+          // Time Format section
+          _SectionHeader(title: 'TIME FORMAT'),
+          const SizedBox(height: 10),
+          _SettingsCard(
+            children: [
+              _ToggleTile(
+                icon: Icons.schedule_rounded,
+                iconColor: AppColors.primary,
+                title: '24-Hour Format',
+                subtitle: _use24HourFormat ? '24-hour format (e.g., 14:30)' : '12-hour format (e.g., 2:30 PM)',
+                value: _use24HourFormat,
+                onChanged: (v) {
+                  setState(() => _use24HourFormat = v);
+                  _saveSetting('use_24hr_format', v);
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
           // Data section
           _SectionHeader(title: 'DATA & PRIVACY'),
           const SizedBox(height: 10),
@@ -185,17 +207,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     color: AppColors.teal.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.lock_rounded, color: AppColors.teal, size: 20),
+                  child: const Icon(Icons.lock_rounded, color: AppColors.primary, size: 20),
                 ),
-                title: const Text('Data Encryption', style: TextStyle(color: AppColors.textOnDark, fontWeight: FontWeight.w600, fontSize: 14)),
+                title: const Text('Data Encryption', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600, fontSize: 14)),
                 subtitle: const Text('AES-256 encrypted backups', style: TextStyle(color: AppColors.textSubtle, fontSize: 11)),
                 trailing: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.teal.withValues(alpha: 0.15),
+                    color: AppColors.primarySurface,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text('Active', style: TextStyle(color: AppColors.teal, fontSize: 11, fontWeight: FontWeight.w600)),
+                  child: const Text('Active', style: TextStyle(color: AppColors.primary, fontSize: 11, fontWeight: FontWeight.w600)),
                 ),
               ),
               ListTile(
@@ -207,7 +229,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   child: const Icon(Icons.bug_report_rounded, color: AppColors.coral, size: 20),
                 ),
-                title: const Text('Reset Premium State (Debug)', style: TextStyle(color: AppColors.textOnDark, fontWeight: FontWeight.w600, fontSize: 14)),
+                title: const Text('Reset Premium State (Debug)', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600, fontSize: 14)),
                 subtitle: const Text('Remove premium access for testing', style: TextStyle(color: AppColors.textSubtle, fontSize: 11)),
                 onTap: () async {
                   final prefs = await SharedPreferences.getInstance();
@@ -254,9 +276,16 @@ class _SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardDark,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.navyLight.withValues(alpha: 0.5)),
+        color: AppColors.bgSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(children: children),
     );
@@ -292,11 +321,12 @@ class _ToggleTile extends StatelessWidget {
         ),
         child: Icon(icon, color: iconColor, size: 20),
       ),
-      title: Text(title, style: const TextStyle(color: AppColors.textOnDark, fontWeight: FontWeight.w600, fontSize: 14)),
+      title: Text(title, style: const TextStyle(
+        color: AppColors.textPrimary, fontWeight: FontWeight.w600, fontSize: 14)),
       subtitle: Text(subtitle, style: const TextStyle(color: AppColors.textSubtle, fontSize: 11)),
       value: value,
       onChanged: onChanged,
-      activeColor: AppColors.teal,
+      activeColor: AppColors.primary,
     );
   }
 }

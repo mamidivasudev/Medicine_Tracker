@@ -35,26 +35,6 @@ class MemberCard extends StatelessWidget {
     return member.name.isNotEmpty ? member.name[0].toUpperCase() : '?';
   }
 
-  IconData get _relationIcon {
-    switch (member.relation.toLowerCase()) {
-      case 'father':
-      case 'husband':
-        return Icons.man_rounded;
-      case 'mother':
-      case 'wife':
-        return Icons.woman_rounded;
-      case 'son':
-        return Icons.boy_rounded;
-      case 'daughter':
-        return Icons.girl_rounded;
-      case 'grandfather':
-      case 'grandmother':
-        return Icons.elderly_rounded;
-      default:
-        return Icons.person_rounded;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -64,16 +44,18 @@ class MemberCard extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.teal.withOpacity(0.12) : AppColors.cardDark,
-          borderRadius: BorderRadius.circular(16),
+          color: isSelected
+              ? AppColors.primarySurface
+              : AppColors.bgSurface,
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.teal : AppColors.navyLight.withOpacity(0.6),
+            color: isSelected ? AppColors.primary : AppColors.borderLight,
             width: isSelected ? 2 : 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.2),
-              blurRadius: 10,
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 14,
               offset: const Offset(0, 4),
             ),
           ],
@@ -82,34 +64,33 @@ class MemberCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              // Selection indicator / Avatar
-              Stack(
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _avatarColor.withOpacity(0.15),
-                      border: Border.all(
-                        color: isSelected ? AppColors.teal : _avatarColor.withOpacity(0.4),
-                        width: 2,
-                      ),
-                    ),
-                    child: Center(
-                      child: isSelected
-                          ? const Icon(Icons.check_rounded, color: AppColors.teal, size: 24)
-                          : Text(
-                              _initials,
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: _avatarColor,
-                              ),
-                            ),
-                    ),
+              // Avatar
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isSelected
+                      ? AppColors.primary.withOpacity(0.15)
+                      : _avatarColor.withOpacity(0.12),
+                  border: Border.all(
+                    color: isSelected ? AppColors.primary : _avatarColor.withOpacity(0.5),
+                    width: 2,
                   ),
-                ],
+                ),
+                child: Center(
+                  child: isSelected
+                      ? const Icon(Icons.check_rounded, color: AppColors.primary, size: 26)
+                      : Text(
+                          _initials,
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: _avatarColor,
+                          ),
+                        ),
+                ),
               ),
               const SizedBox(width: 14),
               // Info
@@ -119,14 +100,17 @@ class MemberCard extends StatelessWidget {
                   children: [
                     Text(
                       member.relation.toLowerCase() == 'me' ? 'Me (self)' : member.relation,
-                      style: Theme.of(context).textTheme.titleLarge,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 3),
                     Row(
                       children: [
-                        const Icon(Icons.person_outline_rounded, size: 14, color: AppColors.textSubtle),
+                        Icon(Icons.person_outline_rounded, size: 13, color: AppColors.textSubtle),
                         const SizedBox(width: 4),
                         Text(
                           member.name,
@@ -135,8 +119,8 @@ class MemberCard extends StatelessWidget {
                         if (member.age != null) ...[
                           const SizedBox(width: 8),
                           Container(
-                            width: 4,
-                            height: 4,
+                            width: 3,
+                            height: 3,
                             decoration: const BoxDecoration(
                               shape: BoxShape.circle,
                               color: AppColors.textSubtle,
@@ -150,19 +134,19 @@ class MemberCard extends StatelessWidget {
                         ],
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     // Medicine count chip
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: medicineCount > 0
-                            ? AppColors.teal.withOpacity(0.12)
-                            : AppColors.navyLight.withOpacity(0.5),
+                            ? AppColors.primary.withOpacity(0.10)
+                            : AppColors.bgSubtle,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: medicineCount > 0
-                              ? AppColors.teal.withOpacity(0.3)
-                              : AppColors.navyLight,
+                              ? AppColors.primary.withOpacity(0.25)
+                              : AppColors.borderLight,
                         ),
                       ),
                       child: Row(
@@ -170,18 +154,18 @@ class MemberCard extends StatelessWidget {
                         children: [
                           Icon(
                             Icons.medication_rounded,
-                            size: 12,
-                            color: medicineCount > 0 ? AppColors.teal : AppColors.textSubtle,
+                            size: 13,
+                            color: medicineCount > 0 ? AppColors.primary : AppColors.textSubtle,
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 5),
                           Text(
                             medicineCount > 0
                                 ? '$medicineCount medicine${medicineCount > 1 ? 's' : ''}'
                                 : 'No medicines',
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: medicineCount > 0 ? AppColors.teal : AppColors.textSubtle,
+                              fontWeight: FontWeight.w600,
+                              color: medicineCount > 0 ? AppColors.primary : AppColors.textSubtle,
                             ),
                           ),
                         ],
@@ -193,22 +177,26 @@ class MemberCard extends StatelessWidget {
               if (!isSelected)
                 Row(
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.edit_rounded, color: AppColors.teal, size: 20),
-                      onPressed: onEdit,
+                    _ActionButton(
+                      icon: Icons.edit_rounded,
+                      color: AppColors.blue,
+                      onTap: onEdit,
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_rounded, color: AppColors.coral, size: 20),
-                      onPressed: () async {
+                    const SizedBox(width: 4),
+                    _ActionButton(
+                      icon: Icons.delete_rounded,
+                      color: AppColors.coral,
+                      onTap: () async {
                         final confirm = await showDialog<bool>(
                           context: context,
                           builder: (_) => AlertDialog(
-                            backgroundColor: AppColors.navyMid,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            title: Text('Delete Member', style: Theme.of(context).textTheme.headlineMedium),
-                            content: Text('Do you want to delete this member?', style: Theme.of(context).textTheme.bodyLarge),
+                            title: const Text('Delete Member'),
+                            content: const Text('Do you want to delete this member?'),
                             actions: [
-                              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                              TextButton(
+                                onPressed: () => Navigator.pop(context, false),
+                                child: const Text('Cancel'),
+                              ),
                               ElevatedButton(
                                 onPressed: () => Navigator.pop(context, true),
                                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.coral),
@@ -225,6 +213,35 @@ class MemberCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _ActionButton({
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.10),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.withOpacity(0.2)),
+        ),
+        child: Icon(icon, size: 18, color: color),
       ),
     );
   }

@@ -28,7 +28,7 @@ class AppDatabase {
 
     return await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -42,6 +42,9 @@ class AppDatabase {
       await db.execute('ALTER TABLE medicine ADD COLUMN shop_name TEXT;');
       await db.execute('ALTER TABLE medicine ADD COLUMN shop_number TEXT;');
       await db.execute('ALTER TABLE medicine ADD COLUMN shop_address TEXT;');
+    }
+    if (oldVersion < 4) {
+      await db.execute("ALTER TABLE medicine ADD COLUMN medicine_type TEXT DEFAULT 'Pills';");
     }
   }
 
@@ -69,7 +72,8 @@ class AppDatabase {
         current_stock INTEGER DEFAULT 0,
         shop_name TEXT,
         shop_number TEXT,
-        shop_address TEXT
+        shop_address TEXT,
+        medicine_type TEXT DEFAULT 'Pills'
       );
     ''');
 

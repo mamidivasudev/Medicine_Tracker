@@ -44,8 +44,6 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: AppColors.navyMid,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('Delete $count Medicine${count > 1 ? 's' : ''}',
             style: Theme.of(context).textTheme.headlineMedium),
         content: Text(
@@ -79,18 +77,19 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
   }
 
   Future<void> _markTaken(Medicine med) async {
-    if (med.currentStock <= 0) return;
-    
     final db = await AppDatabase().database;
+    int? newStock;
     
-    // Decrement stock
-    final newStock = med.currentStock - 1;
-    await db.update(
-      'medicine',
-      {'current_stock': newStock},
-      where: 'id = ?',
-      whereArgs: [med.id],
-    );
+    if (med.medicineType == 'Pills') {
+      if (med.currentStock <= 0) return;
+      newStock = med.currentStock - 1;
+      await db.update(
+        'medicine',
+        {'current_stock': newStock},
+        where: 'id = ?',
+        whereArgs: [med.id],
+      );
+    }
     
     // Log the action
     await db.insert('medicine_log', {
@@ -104,7 +103,9 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('✅ Dose logged! $newStock remaining.'),
+          content: Text(newStock != null
+              ? '✅ Dose logged! $newStock remaining.'
+              : '✅ Dose logged!'),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -114,17 +115,17 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.navyDark,
+      backgroundColor: AppColors.bgWhite,
       body: CustomScrollView(
         slivers: [
           // Hero app bar — switches to selection mode bar
           SliverAppBar(
             expandedHeight: _isSelectionMode ? 0 : 200,
             pinned: true,
-            backgroundColor: _isSelectionMode ? AppColors.navyMid : AppColors.navyDark,
+            backgroundColor: _isSelectionMode ? AppColors.primarySurface : Colors.transparent,
             leading: _isSelectionMode
                 ? IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textOnDark),
+                    icon: const Icon(Icons.close_rounded, color: AppColors.textPrimary),
                     onPressed: () => setState(() => _selectedMedicineIds.clear()),
                   )
                 : IconButton(
@@ -134,7 +135,7 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
             title: _isSelectionMode
                 ? Text(
                     '${_selectedMedicineIds.length} Selected',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.textOnDark),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary),
                   )
                 : null,
             actions: _isSelectionMode
@@ -147,7 +148,7 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                           _selectedMedicineIds.addAll(meds.map((m) => m.id!));
                         });
                       },
-                      child: const Text('Select All', style: TextStyle(color: AppColors.teal)),
+                      child: const Text('Select All', style: TextStyle(color: AppColors.primary)),
                     ),
                     IconButton(
                       icon: const Icon(Icons.delete_rounded, color: AppColors.coral),
@@ -165,8 +166,8 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      _avatarColor.withOpacity(0.6),
-                      AppColors.navyDark,
+                      _avatarColor,
+                      _avatarColor.withOpacity(0.7),
                     ],
                   ),
                 ),
@@ -177,16 +178,16 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                       const SizedBox(height: 24),
                       // Avatar
                       Container(
-                        width: 72,
-                        height: 72,
+                        width: 78,
+                        height: 78,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: _avatarColor.withOpacity(0.2),
-                          border: Border.all(color: _avatarColor.withOpacity(0.6), width: 3),
+                          color: Colors.white.withOpacity(0.25),
+                          border: Border.all(color: Colors.white.withOpacity(0.6), width: 3),
                           boxShadow: [
                             BoxShadow(
-                              color: _avatarColor.withOpacity(0.3),
-                              blurRadius: 16,
+                              color: Colors.black.withOpacity(0.2),
+                              blurRadius: 20,
                               spreadRadius: 2,
                             ),
                           ],
@@ -194,10 +195,10 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                         child: Center(
                           child: Text(
                             _initials,
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w700,
-                              color: _avatarColor,
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
                             ),
                           ),
                         ),
@@ -211,7 +212,7 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -255,7 +256,7 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
             builder: (ctx, snap) {
               if (!snap.hasData) {
                 return const SliverFillRemaining(
-                  child: Center(child: CircularProgressIndicator(color: AppColors.teal)),
+                  child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
                 );
               }
               final meds = snap.data!;
@@ -332,14 +333,12 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                 );
                 if (res == true) setState(() {});
               },
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              focusElevation: 0,
-              hoverElevation: 0,
-              highlightElevation: 0,
+              backgroundColor: AppColors.primary,
+              elevation: 4,
+              icon: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
               label: const Text(
-                '+ Add Medicine',
-                style: TextStyle(color: AppColors.teal, fontWeight: FontWeight.w700, fontSize: 16),
+                'Add Medicine',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
               ),
             ),
     );

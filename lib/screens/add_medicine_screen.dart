@@ -27,6 +27,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
   final _shopNameCtrl = TextEditingController();
   final _shopNumberCtrl = TextEditingController();
   final _shopAddressCtrl = TextEditingController();
+  String _selectedType = 'Pills';
 
   bool _hasMorning = false;
   bool _hasAfternoon = false;
@@ -59,6 +60,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
 
     if (_isEditing) {
       final med = widget.medicineToEdit!;
+      _selectedType = med.medicineType;
       _nameCtrl.text = med.medicineName;
       _dosageCtrl.text = med.dosage ?? '';
       try {
@@ -130,11 +132,11 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
       lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.dark(
-            primary: AppColors.teal,
+          colorScheme: const ColorScheme.light(
+            primary: AppColors.primary,
             onPrimary: Colors.white,
-            surface: AppColors.navyMid,
-            onSurface: AppColors.textOnDark,
+            surface: AppColors.bgSurface,
+            onSurface: AppColors.textPrimary,
           ),
         ),
         child: child!,
@@ -160,11 +162,11 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
       initialTime: TimeOfDay(hour: initialH, minute: initialM),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.dark(
-            primary: AppColors.teal,
+          colorScheme: const ColorScheme.light(
+            primary: AppColors.primary,
             onPrimary: Colors.white,
-            surface: AppColors.navyMid,
-            onSurface: AppColors.textOnDark,
+            surface: AppColors.bgSurface,
+            onSurface: AppColors.textPrimary,
           ),
         ),
         child: child!,
@@ -215,10 +217,11 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
         startDate: dbStartDate,
         endDate: dbEndDate,
         notes: _notesCtrl.text.trim(),
-        currentStock: int.tryParse(_stockCtrl.text.trim()) ?? 0,
+        currentStock: _selectedType == 'Pills' ? (int.tryParse(_stockCtrl.text.trim()) ?? 0) : 0,
         shopName: _shopNameCtrl.text.trim().isEmpty ? null : _shopNameCtrl.text.trim(),
         shopNumber: _shopNumberCtrl.text.trim().isEmpty ? null : _shopNumberCtrl.text.trim(),
         shopAddress: _shopAddressCtrl.text.trim().isEmpty ? null : _shopAddressCtrl.text.trim(),
+        medicineType: _selectedType,
       );
 
       final db = await AppDatabase().database;
@@ -229,7 +232,11 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
         await db.update('medicine', med.toJson(), where: 'id = ?', whereArgs: [widget.medicineToEdit!.id]);
       }
 
-      await NotificationService().scheduleDailyMedicineNotification(med);
+      try {
+        await NotificationService().scheduleDailyMedicineNotification(med);
+      } catch (_) {
+        // Notification scheduling failure should not block saving
+      }
       if (addAnother) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -280,6 +287,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
   }
 
   void _updateEndDateBasedOnStock() {
+    if (_selectedType != 'Pills') return;
     if (_stockCtrl.text.isEmpty || _startCtrl.text.isEmpty) return;
     final stock = int.tryParse(_stockCtrl.text) ?? 0;
     if (stock <= 0) return;
@@ -325,9 +333,9 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.navyDark,
+      backgroundColor: AppColors.bgWhite,
       appBar: AppBar(
-        backgroundColor: AppColors.navyDark,
+        backgroundColor: AppColors.bgSurface,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
           onPressed: () => Navigator.pop(context),
@@ -346,20 +354,20 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
           children: [
             // Date & Time Banner
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF1E1B4B), Color(0xFF4F46E5)],
+                  colors: [Color(0xFF00B894), Color(0xFF0984E3)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(18),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.teal.withValues(alpha: 0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
+                    color: AppColors.primary.withValues(alpha: 0.28),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
@@ -412,6 +420,29 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                     return null;
                   },
                 ),
+                 DropdownButtonFormField<String>(
+                  value: _selectedType,
+                  dropdownColor: AppColors.bgSurface,
+                  style: const TextStyle(color: AppColors.textOnDark),
+                  decoration: const InputDecoration(
+                    labelText: 'Medicine Form *',
+                    prefixIcon: Icon(Icons.category_outlined),
+                  ),
+                  items: ['Pills', 'Syrup', 'Ointment', 'Tonic', 'Injection', 'Other']
+                      .map((type) => DropdownMenuItem(
+                            value: type,
+                            child: Text(type, style: const TextStyle(color: AppColors.textOnDark)),
+                          ))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) {
+                      setState(() {
+                        _selectedType = v;
+                        _updateEndDateBasedOnStock();
+                      });
+                    }
+                  },
+                ),
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: _dosageCtrl,
@@ -424,19 +455,21 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                   textInputAction: TextInputAction.next,
                   onChanged: (v) => _updateEndDateBasedOnStock(),
                 ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _stockCtrl,
-                  style: const TextStyle(color: AppColors.textOnDark),
-                  decoration: const InputDecoration(
-                    labelText: 'Total Stock (Pills/Units)',
-                    hintText: 'e.g. 30',
-                    prefixIcon: Icon(Icons.inventory_2_outlined),
+                if (_selectedType == 'Pills') ...[
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _stockCtrl,
+                    style: const TextStyle(color: AppColors.textOnDark),
+                    decoration: const InputDecoration(
+                      labelText: 'Total Stock (Pills/Units)',
+                      hintText: 'e.g. 30',
+                      prefixIcon: Icon(Icons.inventory_2_outlined),
+                    ),
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    onChanged: (v) => _updateEndDateBasedOnStock(),
                   ),
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.next,
-                  onChanged: (v) => _updateEndDateBasedOnStock(),
-                ),
+                ],
               ],
             ),
             const SizedBox(height: 16),
@@ -517,7 +550,9 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  '$_daysCount Days | ${_stockCtrl.text.isEmpty ? "0" : _stockCtrl.text} tablets',
+                  _selectedType == 'Pills'
+                      ? '$_daysCount Days | ${_stockCtrl.text.isEmpty ? "0" : _stockCtrl.text} tablets'
+                      : '$_daysCount Days',
                   style: const TextStyle(color: AppColors.teal, fontSize: 11, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -639,8 +674,6 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                           final confirm = await showDialog<bool>(
                             context: context,
                             builder: (_) => AlertDialog(
-                              backgroundColor: AppColors.navyMid,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                               title: Text('Update Medicine', style: Theme.of(context).textTheme.headlineMedium),
                               content: Text('Do you want to update this medicine?', style: Theme.of(context).textTheme.bodyLarge),
                               actions: [
@@ -741,9 +774,16 @@ class _SectionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardDark,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.navyLight.withOpacity(0.6)),
+        color: AppColors.bgSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -751,12 +791,12 @@ class _SectionCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.teal.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(8),
+                  color: AppColors.primarySurface,
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, size: 16, color: AppColors.teal),
+                child: Icon(icon, size: 16, color: AppColors.primary),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -784,7 +824,7 @@ class _SectionCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          const Divider(height: 1, color: AppColors.navyLight),
+          const Divider(height: 1, color: AppColors.borderLight),
           const SizedBox(height: 16),
           ...children,
         ],

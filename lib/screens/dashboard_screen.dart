@@ -11,11 +11,12 @@ import '../services/auth_service.dart';
 import '../services/vault_sync_service.dart';
 import '../services/drive_sync_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/member_card.dart';
 import '../widgets/stats_header.dart';
+import '../widgets/expandable_member_card.dart';
+import '../widgets/edit_medicine_bottom_sheet.dart';
+import '../services/notification_service.dart';
 import 'add_member_screen.dart';
 import 'subscription_screen.dart';
-import 'member_details_screen.dart';
 import 'settings_screen.dart';
 import 'analytics_screen.dart';
 
@@ -142,8 +143,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: AppColors.navyMid,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('Delete $count Member${count > 1 ? 's' : ''}',
             style: Theme.of(context).textTheme.headlineMedium),
         content: Text(
@@ -228,8 +227,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: AppColors.navyMid,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('Restore Backup', style: Theme.of(context).textTheme.headlineMedium),
         content: Text(
           'This will overwrite your current data with the latest backup. Continue?',
@@ -294,8 +291,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: AppColors.navyMid,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('Restore from Drive', style: Theme.of(context).textTheme.headlineMedium),
         content: Text(
           'This will overwrite your current data with the latest Google Drive backup. Continue?',
@@ -337,8 +332,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: AppColors.navyMid,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('Sign Out', style: Theme.of(context).textTheme.headlineMedium),
         content: Text('Are you sure you want to sign out?', style: Theme.of(context).textTheme.bodyLarge),
         actions: [
@@ -354,6 +347,196 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (confirm != true || !mounted) return;
     await AuthService().signOut();
     if (mounted) Navigator.of(context).pushReplacementNamed('/login');
+  }
+
+  Future<void> _showWaterReminderDialog(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    bool enabled = prefs.getBool('water_reminder_enabled') ?? false;
+    int interval = prefs.getInt('water_reminder_interval') ?? 30;
+
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: AppColors.bgSurface,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: const Row(
+                children: [
+                  Icon(Icons.water_drop_rounded, color: Colors.blue),
+                  SizedBox(width: 8),
+                  Text('Water Reminder', style: TextStyle(color: AppColors.textPrimary)),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SwitchListTile(
+                    title: const Text('Enable Reminder', style: TextStyle(color: AppColors.textPrimary)),
+                    value: enabled,
+                    onChanged: (val) {
+                      setDialogState(() {
+                        enabled = val;
+                      });
+                    },
+                    activeColor: AppColors.primary,
+                  ),
+                  if (enabled) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<int>(
+                      dropdownColor: AppColors.bgSurface,
+                      value: interval,
+                      decoration: const InputDecoration(
+                        labelText: 'Reminder Interval',
+                        labelStyle: TextStyle(color: AppColors.textSubtle),
+                        border: OutlineInputBorder(),
+                      ),
+                      style: const TextStyle(color: AppColors.textPrimary),
+                      items: [1, 5, 15, 30, 45, 60, 90, 120, 180]
+                          .map((val) => DropdownMenuItem<int>(
+                                value: val,
+                                child: Text('$val minutes', style: const TextStyle(color: AppColors.textPrimary)),
+                              ))
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setDialogState(() {
+                            interval = val;
+                          });
+                        }
+                      },
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel', style: TextStyle(color: AppColors.textSubtle)),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    await prefs.setBool('water_reminder_enabled', enabled);
+                    await prefs.setInt('water_reminder_interval', interval);
+                    await NotificationService().updateWaterReminder(enabled, interval);
+                    if (context.mounted) {
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(enabled 
+                              ? '💧 Water reminder set to every $interval minutes.' 
+                              : '💧 Water reminder disabled.'),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.teal),
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showWalkReminderDialog(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    bool enabled = prefs.getBool('walk_reminder_enabled') ?? false;
+    int interval = prefs.getInt('walk_reminder_interval') ?? 60;
+
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: AppColors.bgSurface,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: const Row(
+                children: [
+                  Icon(Icons.directions_walk_rounded, color: Colors.orange),
+                  SizedBox(width: 8),
+                  Text('Sedentary Reminder', style: TextStyle(color: AppColors.textPrimary)),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SwitchListTile(
+                    title: const Text('Enable Reminder', style: TextStyle(color: AppColors.textPrimary)),
+                    value: enabled,
+                    onChanged: (val) {
+                      setDialogState(() {
+                        enabled = val;
+                      });
+                    },
+                    activeColor: AppColors.primary,
+                  ),
+                  if (enabled) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<int>(
+                      dropdownColor: AppColors.bgSurface,
+                      value: interval,
+                      decoration: const InputDecoration(
+                        labelText: 'Reminder Interval',
+                        labelStyle: TextStyle(color: AppColors.textSubtle),
+                        border: OutlineInputBorder(),
+                      ),
+                      style: const TextStyle(color: AppColors.textPrimary),
+                      items: [1, 5, 15, 30, 45, 60, 90, 120, 180]
+                          .map((val) => DropdownMenuItem<int>(
+                                value: val,
+                                child: Text('$val minutes', style: const TextStyle(color: AppColors.textPrimary)),
+                              ))
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setDialogState(() {
+                            interval = val;
+                          });
+                        }
+                      },
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel', style: TextStyle(color: AppColors.textSubtle)),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    await prefs.setBool('walk_reminder_enabled', enabled);
+                    await prefs.setInt('walk_reminder_interval', interval);
+                    await NotificationService().updateWalkReminder(enabled, interval);
+                    if (context.mounted) {
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(enabled 
+                              ? '🚶 Sedentary reminder set to every $interval minutes.' 
+                              : '🚶 Sedentary reminder disabled.'),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.teal),
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
 
@@ -373,10 +556,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final dateLabel = '${now.day}${getDayOfMonthSuffix(now.day)} ${DateFormat('MMMM yyyy').format(now)}';
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: AppColors.navyDark,
+      backgroundColor: AppColors.bgWhite,
       appBar: _isSelectionMode
           ? AppBar(
-              backgroundColor: AppColors.navyMid,
+              backgroundColor: AppColors.primarySurface,
               leading: IconButton(
                 icon: const Icon(Icons.close_rounded, color: AppColors.textOnDark),
                 onPressed: () => setState(() => _selectedMemberIds.clear()),
@@ -404,13 +587,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ],
             )
           : AppBar(
-              backgroundColor: AppColors.navyDark,
+              backgroundColor: AppColors.bgSurface,
               title: _isSearching
                   ? TextField(
                       controller: _searchCtrl,
                       autofocus: true,
                       onChanged: (v) => setState(() => _searchQuery = v),
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         hintText: 'Search family members...',
                         hintStyle: const TextStyle(color: AppColors.textSubtle),
@@ -438,7 +621,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             Text(
                               'MedTracker',
                               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                color: AppColors.textOnDark,
+                                color: AppColors.textPrimary,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 18,
                               ),
@@ -452,13 +635,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ],
                     ),
               actions: [
+                // Water Reminder toggle
+                IconButton(
+                  icon: const Icon(Icons.water_drop_outlined, color: AppColors.textPrimary),
+                  tooltip: 'Water Reminder',
+                  onPressed: () => _showWaterReminderDialog(context),
+                ),
+                // Sedentary (sitting/walk) Reminder toggle
+                IconButton(
+                  icon: const Icon(Icons.airline_seat_recline_normal_rounded, color: AppColors.textPrimary),
+                  tooltip: 'Sedentary Reminder',
+                  onPressed: () => _showWalkReminderDialog(context),
+                ),
                 // Search toggle
                 IconButton(
                   icon: Icon(
                     _isSearching
                         ? Icons.close_rounded
                         : Icons.search_rounded,
-                    color: AppColors.textOnDark,
+                    color: AppColors.textPrimary,
                   ),
                   tooltip: 'Search',
                   onPressed: () {
@@ -474,7 +669,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 // Analytics
                 IconButton(
                   icon: Icon(Icons.analytics_rounded,
-                      color: _isPremium ? AppColors.textOnDark : AppColors.textSubtle),
+                      color: _isPremium ? AppColors.textPrimary : AppColors.textSubtle),
                   tooltip: 'Health Report (Premium)',
                   onPressed: () {
                     if (_isPremium) {
@@ -494,8 +689,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
       drawer: _isSelectionMode ? null : _buildDrawer(context),
       body: RefreshIndicator(
-        color: AppColors.teal,
-        backgroundColor: AppColors.navyMid,
+        color: AppColors.primary,
+        backgroundColor: AppColors.bgSurface,
         onRefresh: () async => setState(() {}),
         child: Column(
           children: [
@@ -539,123 +734,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       .toList();
                   return CustomScrollView(
                     slivers: [
-
-
-
-                // Today's Medicines
-                if (_searchQuery.isEmpty)
-                  SliverToBoxAdapter(
-                    child: FutureBuilder<List<Map<String, dynamic>>>(
-                      future: _loadTodayMedicines(),
-                      builder: (_, medSnap) {
-                        if (!medSnap.hasData || medSnap.data!.isEmpty) return const SizedBox.shrink();
-                        final meds = medSnap.data!;
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: 4),
-                            ...(() {
-                              final groupedMeds = <String, List<Map<String, dynamic>>>{};
-                              for (final med in meds) {
-                                final memberName = med['member_name'] as String;
-                                groupedMeds.putIfAbsent(memberName, () => []).add(med);
-                              }
-                              return groupedMeds.entries.map((entry) {
-                                final memberName = entry.key;
-                                final memberMeds = entry.value;
-                                final memberMap = memberMeds.first['member_map'] as Map<String, dynamic>;
-                                final memberObj = Member.fromJson(memberMap);
-                                
-                                return GestureDetector(
-                                  onTap: () async {
-                                    await Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => MemberDetailsScreen(member: memberObj),
-                                      ),
-                                    );
-                                    setState(() {}); // Refresh dashboard when coming back
-                                  },
-                                  child: Container(
-                                    margin: const EdgeInsets.only(bottom: 16, left: 20, right: 20),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.cardDark,
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: AppColors.teal.withValues(alpha: 0.3)),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              memberMeds.first['member_relation'] as String? ?? 'Family Member',
-                                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              memberName,
-                                              style: const TextStyle(color: AppColors.textSubtle, fontSize: 12),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Divider(color: Colors.white.withValues(alpha: 0.05), height: 1),
-                                      ...memberMeds.map((med) {
-                                        final reminderStr = med['reminder_time'] as String;
-                                        final expected = reminderStr.isEmpty ? 0 : reminderStr.split(',').length;
-                                        final taken = med['taken_today'] as int? ?? 0;
-                                        final isComplete = expected > 0 && taken >= expected;
-                                        return Padding(
-                                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                                          child: Row(
-                                            children: [
-                                              Icon(Icons.medication_liquid_rounded, size: 20, color: isComplete ? const Color(0xFF69F0AE) : AppColors.teal),
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(med['medicine_name'] as String, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
-                                                    const SizedBox(height: 2),
-                                                    Text(reminderStr.replaceAll(',', ', '), style: const TextStyle(color: AppColors.textSubtle, fontSize: 12)),
-                                                  ],
-                                                ),
-                                              ),
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                                decoration: BoxDecoration(
-                                                  color: isComplete ? const Color(0xFF69F0AE).withValues(alpha: 0.15) : AppColors.amber.withValues(alpha: 0.15),
-                                                  borderRadius: BorderRadius.circular(12),
-                                                ),
-                                                child: Text(
-                                                  '$taken/$expected Taken',
-                                                  style: TextStyle(
-                                                    color: isComplete ? const Color(0xFF69F0AE) : AppColors.amber,
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                      }),
-                                    ],
-                                  ),
-                                ),
-                              );
-                              }).toList();
-                            }()),
-                            const SizedBox(height: 8),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-
                       // Section header
                       SliverToBoxAdapter(
                         child: Padding(
@@ -711,55 +789,85 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           delegate: SliverChildBuilderDelegate(
                             (_, i) {
                               final member = filteredMembers[i];
-                              final isSelected =
-                                  _selectedMemberIds.contains(member.id);
-                              return FutureBuilder<int>(
-                                future: _getMedicineCount(member.id!),
-                                builder: (_, countSnap) => MemberCard(
-                                  member: member,
-                                  medicineCount: countSnap.data ?? 0,
-                                  isSelected: isSelected,
-                                  onTap: () async {
-                                    if (_isSelectionMode) {
-                                      setState(() {
-                                        if (isSelected) {
-                                          _selectedMemberIds
-                                              .remove(member.id);
-                                        } else {
-                                          _selectedMemberIds.add(member.id!);
-                                        }
-                                      });
-                                    } else {
-                                      await Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              MemberDetailsScreen(
-                                                  member: member),
-                                        ),
-                                      );
-                                      setState(() {});
-                                    }
-                                  },
-                                  onLongPress: () {
-                                    setState(() => _selectedMemberIds
-                                        .add(member.id!));
-                                  },
-                                  onEdit: () async {
-                                    final res =
-                                        await Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => AddMemberScreen(
-                                            memberToEdit: member),
+                              return ExpandableMemberCard(
+                                member: member,
+                                onRefresh: () => setState(() {}),
+                                onEditMedicine: (medicine) {
+                                  showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    backgroundColor: AppColors.bgSurface,
+                                    shape: const RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.vertical(
+                                        top: Radius.circular(24),
                                       ),
-                                    );
-                                    if (res == true) setState(() {});
-                                  },
-                                  onDelete: () async {
+                                    ),
+                                    builder: (_) => EditMedicineBottomSheet(
+                                      member: member,
+                                      medicine: medicine,
+                                      onSave: () => setState(() {}),
+                                    ),
+                                  );
+                                },
+                                onAddMedicine: (_) {
+                                  showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    backgroundColor: AppColors.bgSurface,
+                                    shape: const RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.vertical(
+                                        top: Radius.circular(24),
+                                      ),
+                                    ),
+                                    builder: (_) => EditMedicineBottomSheet(
+                                      member: member,
+                                      onSave: () => setState(() {}),
+                                    ),
+                                  );
+                                },
+                                onEditMember: () async {
+                                  final res = await Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => AddMemberScreen(memberToEdit: member),
+                                    ),
+                                  );
+                                  if (res == true) setState(() {});
+                                },
+                                onDeleteMember: () async {
+                                  final confirm = await showDialog<bool>(
+                                    context: context,
+                                    builder: (_) => AlertDialog(
+                                      title: Text('Delete Member?',
+                                          style: Theme.of(context).textTheme.headlineMedium),
+                                      content: Text(
+                                        'Delete ${member.name} and all medicines? This cannot be undone.',
+                                        style: Theme.of(context).textTheme.bodyLarge,
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(context, false),
+                                          child: const Text('Cancel'),
+                                        ),
+                                        ElevatedButton(
+                                          onPressed: () => Navigator.pop(context, true),
+                                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.coral),
+                                          child: const Text('Delete'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (confirm == true) {
                                     final db = await AppDatabase().database;
+                                    await db.delete('medicine', where: 'member_id = ?', whereArgs: [member.id]);
                                     await db.delete('family_member', where: 'id = ?', whereArgs: [member.id]);
                                     setState(() {});
-                                  },
-                                ),
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text('${member.name} deleted')),
+                                      );
+                                    }
+                                  }
+                                },
                               );
                             },
                             childCount: filteredMembers.length,
@@ -780,14 +888,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           : FloatingActionButton.extended(
               heroTag: 'add_member_fab',
               onPressed: _checkSubscriptionAndAddMember,
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              focusElevation: 0,
-              hoverElevation: 0,
-              highlightElevation: 0,
+              backgroundColor: AppColors.primary,
+              elevation: 4,
+              icon: const Icon(Icons.person_add_rounded, color: Colors.white, size: 20),
               label: const Text(
-                '+ Add Member',
-                style: TextStyle(color: AppColors.teal, fontWeight: FontWeight.w700, fontSize: 16),
+                'Add Member',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
               ),
             ),
     );
@@ -802,12 +908,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             // User header
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.fromLTRB(24, 48, 24, 28),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF1E1B4B), Color(0xFF312E81)],
+                  colors: [AppColors.primary, AppColors.teal],
                 ),
               ),
               child: Column(
@@ -815,27 +921,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   _userPhotoUrl.isNotEmpty
                       ? CircleAvatar(
-                          radius: 28,
+                          radius: 30,
                           backgroundImage: NetworkImage(_userPhotoUrl),
-                          backgroundColor: Colors.white.withValues(alpha: 0.2),
+                          backgroundColor: Colors.white.withValues(alpha: 0.25),
                         )
                       : Container(
-                          width: 56,
-                          height: 56,
+                          width: 60,
+                          height: 60,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.2),
-                            border: Border.all(color: Colors.white54, width: 2),
+                            color: Colors.white.withValues(alpha: 0.25),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 2),
                           ),
-                          child: const Icon(Icons.person_rounded, color: Colors.white, size: 30),
+                          child: const Icon(Icons.person_rounded, color: Colors.white, size: 32),
                         ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Text(
                     _userName.isNotEmpty ? _userName : 'Family',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -861,7 +967,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   fontSize: 10,
                   letterSpacing: 1.2,
                   fontWeight: FontWeight.w600,
-                  color: _isPremium ? AppColors.textOnDark : AppColors.textSubtle,
+                  color: _isPremium ? AppColors.primary : AppColors.textSubtle,
                 ),
               ),
             ),
@@ -882,7 +988,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.teal),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
                     )
                   : (!_isPremium ? const Icon(Icons.lock_rounded, size: 14, color: AppColors.textSubtle) : null),
             ),
@@ -926,7 +1032,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   fontSize: 10,
                   letterSpacing: 1.2,
                   fontWeight: FontWeight.w600,
-                  color: _isPremium ? AppColors.textOnDark : AppColors.textSubtle,
+                  color: _isPremium ? AppColors.primary : AppColors.textSubtle,
                 ),
               ),
             ),
@@ -946,7 +1052,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.teal),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
                     )
                   : (!_isPremium ? const Icon(Icons.lock_rounded, size: 14, color: AppColors.textSubtle) : null),
             ),
@@ -966,7 +1072,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.teal),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
                     )
                   : (!_isPremium ? const Icon(Icons.lock_rounded, size: 14, color: AppColors.textSubtle) : null),
             ),
@@ -1006,7 +1112,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   context: context,
                   applicationName: 'MedTracker',
                   applicationVersion: '1.0.0',
-                  applicationIcon: const Icon(Icons.medical_services_rounded, color: AppColors.teal, size: 36),
+                  applicationIcon: const Icon(Icons.medical_services_rounded, color: AppColors.primary, size: 36),
                   children: [
                     Text('Family Medicine Reminder App', style: Theme.of(context).textTheme.bodyLarge),
                   ],
@@ -1066,10 +1172,10 @@ class _DrawerItem extends StatelessWidget {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppColors.teal.withOpacity(0.12),
+          color: AppColors.primarySurface,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(icon, size: 20, color: AppColors.teal),
+        child: Icon(icon, size: 20, color: AppColors.primary),
       ),
       title: Text(label, style: Theme.of(context).textTheme.titleMedium),
       subtitle: subtitle != null
@@ -1093,30 +1199,37 @@ class _EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
-                color: AppColors.teal.withOpacity(0.08),
+                gradient: AppColors.primaryGradient,
                 shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withOpacity(0.3),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
               ),
               child: const Icon(
                 Icons.family_restroom_rounded,
-                size: 64,
-                color: AppColors.teal,
+                size: 60,
+                color: Colors.white,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 28),
             Text(
               'No family members yet',
               style: Theme.of(context).textTheme.headlineMedium,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               'Add your first family member to start tracking medicines and reminders.',
               style: Theme.of(context).textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 32),
             ElevatedButton.icon(
               onPressed: onAddMember,
               icon: const Icon(Icons.person_add_rounded),

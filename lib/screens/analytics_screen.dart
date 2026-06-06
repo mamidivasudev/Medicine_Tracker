@@ -61,16 +61,16 @@ class AnalyticsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.navyDark,
+      backgroundColor: AppColors.bgWhite,
       appBar: AppBar(
-        backgroundColor: AppColors.navyDark,
+        backgroundColor: AppColors.bgSurface,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Row(
           children: [
-            Icon(Icons.analytics_rounded, color: AppColors.teal, size: 20),
+            Icon(Icons.analytics_rounded, color: AppColors.primary, size: 20),
             SizedBox(width: 8),
             Text('Health Report'),
           ],
@@ -81,7 +81,7 @@ class AnalyticsScreen extends StatelessWidget {
         builder: (context, snap) {
           if (!snap.hasData) {
             return const Center(
-                child: CircularProgressIndicator(color: AppColors.teal));
+                child: CircularProgressIndicator(color: AppColors.primary));
           }
           final report = snap.data!;
           if (report.isEmpty) {
@@ -134,10 +134,16 @@ class AnalyticsScreen extends StatelessWidget {
                 return Container(
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    color: AppColors.cardDark,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                        color: AppColors.navyLight.withValues(alpha: 0.5)),
+                    color: AppColors.bgSurface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.borderLight),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.04),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Theme(
                     data: Theme.of(context)
@@ -148,20 +154,20 @@ class AnalyticsScreen extends StatelessWidget {
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       leading: CircleAvatar(
                         radius: 22,
-                        backgroundColor: AppColors.teal.withValues(alpha: 0.15),
+                        backgroundColor: AppColors.primarySurface,
                         child: Text(
                           member.name.isNotEmpty
                               ? member.name[0].toUpperCase()
                               : '?',
                           style: const TextStyle(
-                              color: AppColors.teal,
+                              color: AppColors.primary,
                               fontWeight: FontWeight.w700,
                               fontSize: 16),
                         ),
                       ),
                       title: Text(member.relation,
                           style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontWeight: FontWeight.w700,
                               fontSize: 15)),
                       subtitle: Text(member.name,
@@ -193,8 +199,7 @@ class AnalyticsScreen extends StatelessWidget {
                           child: LinearProgressIndicator(
                             value: takenPct,
                             minHeight: 8,
-                            backgroundColor:
-                                Colors.white.withValues(alpha: 0.08),
+                            backgroundColor: AppColors.borderLight,
                             valueColor: AlwaysStoppedAnimation<Color>(
                               takenPct >= 0.8
                                   ? const Color(0xFF69F0AE)
@@ -239,7 +244,7 @@ class AnalyticsScreen extends StatelessWidget {
                                       child: Text(
                                         med['name'] as String,
                                         style: const TextStyle(
-                                            color: Colors.white, fontSize: 13),
+                                            color: AppColors.textPrimary, fontSize: 13),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
