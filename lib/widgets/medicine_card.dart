@@ -35,7 +35,7 @@ class MedicineCard extends StatefulWidget {
 }
 
 class _MedicineCardState extends State<MedicineCard> {
-  int _takenToday = 0;
+  Set<String> _takenTimesToday = {};
   bool _isPremium = false;
 
   @override
@@ -69,14 +69,25 @@ class _MedicineCardState extends State<MedicineCard> {
     final startOfDay = DateTime(now.year, now.month, now.day).toIso8601String();
     final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59).toIso8601String();
 
-    final count = Sqflite.firstIntValue(await db.rawQuery(
-      'SELECT COUNT(*) FROM medicine_log WHERE medicine_id = ? AND action_time >= ? AND action_time <= ?',
-      [widget.medicine.id, startOfDay, endOfDay]
-    )) ?? 0;
+    final rows = await db.query(
+      'medicine_log',
+      where: 'medicine_id = ? AND action_time >= ? AND action_time <= ? AND status LIKE ?',
+      whereArgs: [widget.medicine.id, startOfDay, endOfDay, 'Taken%'],
+    );
+    
+    Set<String> takenTimes = {};
+    for (var r in rows) {
+      final status = r['status'] as String;
+      if (status.startsWith('Taken_')) {
+        takenTimes.add(status.substring(6));
+      } else if (status == 'Taken') {
+        takenTimes.add('legacy_${r['id']}');
+      }
+    }
 
     if (mounted) {
       setState(() {
-        _takenToday = count;
+        _takenTimesToday = takenTimes;
       });
     }
   }
@@ -101,7 +112,7 @@ class _MedicineCardState extends State<MedicineCard> {
       // Delete the log
       await db.delete('medicine_log', where: 'id = ?', whereArgs: [log['id']]);
       // Revert stock only if medicine is Pills
-      if (log['status'] == 'Taken' && widget.medicine.medicineType == 'Pills') {
+      if (log['status'].toString().startsWith('Taken') && widget.medicine.medicineType == 'Pills') {
         await db.rawUpdate(
           'UPDATE medicine SET current_stock = current_stock + 1 WHERE id = ?',
           [widget.medicine.id]
@@ -333,7 +344,7 @@ class _MedicineCardState extends State<MedicineCard> {
                     ),
                   ),
                   // Undo button
-                  if (!widget.isSelected && _takenToday > 0)
+                  if (!widget.isSelected && _takenTimesToday.isNotEmpty)
                     IconButton(
                       icon: const Icon(Icons.undo_rounded, size: 20, color: AppColors.coral),
                       tooltip: 'Undo last dose',
@@ -366,6 +377,7 @@ class _MedicineCardState extends State<MedicineCard> {
                         }
                       },
                     ),
+
                   if (!widget.isSelected)
                     IconButton(
                       icon: const Icon(Icons.edit_rounded, size: 20, color: AppColors.teal),
@@ -408,10 +420,10 @@ class _MedicineCardState extends State<MedicineCard> {
               child: Wrap(
                 spacing: 8,
                 runSpacing: 6,
-                children: slots.asMap().entries.map((entry) => _TimeSlotChip(
-                  slot: entry.value, 
+                children: slots.map((slot) => _TimeSlotChip(
+                  slot: slot, 
                   formatTime: _formatTime,
-                  isTaken: entry.key < _takenToday,
+                  isTaken: _takenTimesToday.contains(slot.timeRaw),
                 )).toList(),
               ),
             ),
@@ -510,7 +522,7 @@ class _MedicineCardState extends State<MedicineCard> {
                     _MarkTakenButton(
                       onTaken: widget.onTaken,
                       disabled: widget.medicine.medicineType == 'Pills' && widget.medicine.currentStock <= 0,
-                      takenToday: _takenToday,
+                      takenToday: _takenTimesToday.length,
                       totalSlots: slots.length,
                     ),
                   ],

@@ -3,9 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   // ── Backgrounds ──────────────────────────────────────────
-  static const Color bgWhite    = Color(0xFFF8FAFB); // off-white canvas
+  static const Color bgWhite    = Color(0xFFF5F7FA); // soft cool off-white
   static const Color bgSurface  = Color(0xFFFFFFFF); // pure white cards
-  static const Color bgSubtle   = Color(0xFFF1F5F9); // very light grey
+  static const Color bgSubtle   = Color(0xFFF0F4F8); // very light grey-blue
 
   // ── Primary Accent — Mint/Teal ───────────────────────────
   static const Color primary        = Color(0xFF00B894); // vibrant mint

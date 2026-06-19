@@ -398,7 +398,6 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                 ],
               ),
             ),
-
             // Medicine info section
             _SectionCard(
               title: 'Medicine Info',
@@ -857,27 +856,20 @@ class _TimeSlotTile extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       decoration: BoxDecoration(
-        color: isEnabled ? color.withOpacity(0.08) : AppColors.navyLight.withOpacity(0.3),
+        color: isEnabled ? color.withOpacity(0.05) : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isEnabled ? color.withOpacity(0.4) : AppColors.navyLight,
-          width: isEnabled ? 1.5 : 1,
+          color: isEnabled ? color.withOpacity(0.2) : AppColors.borderLight,
         ),
       ),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-        leading: Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, size: 18, color: color),
-        ),
+        visualDensity: VisualDensity.compact,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        leading: Icon(icon, size: 20, color: isEnabled ? color : AppColors.textSubtle),
         title: Text(
           label,
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
             color: isEnabled ? AppColors.textOnDark : AppColors.textSubtle,
           ),
@@ -886,50 +878,18 @@ class _TimeSlotTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (isEnabled)
-              GestureDetector(
-                onTap: onTimeTap,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: color.withOpacity(0.3)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.access_time_rounded, size: 13, color: color),
-                      const SizedBox(width: 5),
-                      Text(
-                        timeText,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: color,
-                        ),
-                      ),
-                    ],
-                  ),
+              TextButton.icon(
+                onPressed: onTimeTap,
+                style: TextButton.styleFrom(
+                  foregroundColor: color,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
+                icon: const Icon(Icons.access_time_rounded, size: 16),
+                label: Text(timeText, style: const TextStyle(fontWeight: FontWeight.w600)),
               ),
             const SizedBox(width: 8),
-            Switch(
+            Switch.adaptive(
               value: isEnabled,
               onChanged: onToggle,
-              thumbColor: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.selected)) return color;
-                return AppColors.textSubtle;
-              }),
-              trackColor: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.selected)) {
-                  return color.withValues(alpha: 0.3);
-                }
-                return AppColors.navyLight;
-              }),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

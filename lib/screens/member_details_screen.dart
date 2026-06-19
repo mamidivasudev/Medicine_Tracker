@@ -116,153 +116,141 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bgWhite,
-      body: CustomScrollView(
-        slivers: [
-          // Hero app bar — switches to selection mode bar
-          SliverAppBar(
-            expandedHeight: _isSelectionMode ? 0 : 200,
-            pinned: true,
-            backgroundColor: _isSelectionMode ? AppColors.primarySurface : Colors.transparent,
-            leading: _isSelectionMode
-                ? IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textPrimary),
-                    onPressed: () => setState(() => _selectedMedicineIds.clear()),
-                  )
-                : IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-            title: _isSelectionMode
-                ? Text(
-                    '${_selectedMedicineIds.length} Selected',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary),
-                  )
-                : null,
-            actions: _isSelectionMode
-                ? [
-                    TextButton(
-                      onPressed: () async {
-                        final meds = await _loadMedicines();
-                        setState(() {
-                          _selectedMedicineIds.clear();
-                          _selectedMedicineIds.addAll(meds.map((m) => m.id!));
-                        });
-                      },
-                      child: const Text('Select All', style: TextStyle(color: AppColors.primary)),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_rounded, color: AppColors.coral),
-                      onPressed: _deleteSelectedMedicines,
-                      tooltip: 'Delete Selected',
-                    ),
-                  ]
-                : null,
-            flexibleSpace: _isSelectionMode
-                ? null
-                : FlexibleSpaceBar(
-              background: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      _avatarColor,
-                      _avatarColor.withOpacity(0.7),
-                    ],
-                  ),
+      appBar: AppBar(
+        backgroundColor: _isSelectionMode ? AppColors.primarySurface : _avatarColor,
+        elevation: 0,
+        leading: _isSelectionMode
+            ? IconButton(
+                icon: const Icon(Icons.close_rounded, color: AppColors.textPrimary),
+                onPressed: () => setState(() => _selectedMedicineIds.clear()),
+              )
+            : IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
+              ),
+        title: _isSelectionMode
+            ? Text(
+                '${_selectedMedicineIds.length} Selected',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary),
+              )
+            : null,
+        actions: _isSelectionMode
+            ? [
+                TextButton(
+                  onPressed: () async {
+                    final meds = await _loadMedicines();
+                    setState(() {
+                      _selectedMedicineIds.clear();
+                      _selectedMedicineIds.addAll(meds.map((m) => m.id!));
+                    });
+                  },
+                  child: const Text('Select All', style: TextStyle(color: AppColors.primary)),
                 ),
-                child: SafeArea(
-                  child: Column(
+                IconButton(
+                  icon: const Icon(Icons.delete_rounded, color: AppColors.coral),
+                  onPressed: _deleteSelectedMedicines,
+                  tooltip: 'Delete Selected',
+                ),
+              ]
+            : null,
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Static profile section
+          if (!_isSelectionMode)
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    _avatarColor,
+                    _avatarColor.withOpacity(0.7),
+                  ],
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(height: 12),
+                  // Avatar
+                  Container(
+                    width: 78,
+                    height: 78,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withOpacity(0.25),
+                      border: Border.all(color: Colors.white.withOpacity(0.6), width: 3),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.2),
+                          blurRadius: 20,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Text(
+                        _initials,
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    widget.member.name,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const SizedBox(height: 24),
-                      // Avatar
-                      Container(
-                        width: 78,
-                        height: 78,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withOpacity(0.25),
-                          border: Border.all(color: Colors.white.withOpacity(0.6), width: 3),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
-                              blurRadius: 20,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                        child: Center(
-                          child: Text(
-                            _initials,
-                            style: const TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        widget.member.name,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _InfoChip(label: widget.member.relation),
-                          if (widget.member.age != null) ...[
-                            const SizedBox(width: 8),
-                            _InfoChip(label: '${widget.member.age} yrs'),
-                          ],
-                          if (widget.member.gender != null && widget.member.gender!.isNotEmpty) ...[
-                            const SizedBox(width: 8),
-                            _InfoChip(label: widget.member.gender!),
-                          ],
-                        ],
-                      ),
+                      _InfoChip(label: widget.member.relation),
+                      if (widget.member.age != null) ...[
+                        const SizedBox(width: 8),
+                        _InfoChip(label: '${widget.member.age} yrs'),
+                      ],
+                      if (widget.member.gender != null && widget.member.gender!.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        _InfoChip(label: widget.member.gender!),
+                      ],
                     ],
                   ),
-                ),
-              ),
-            ),
-          ),
-
-          // Medicines section header
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-              child: Row(
-                children: [
-                  Text(
-                    'Medicines',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const Spacer(),
+                  const SizedBox(height: 24),
                 ],
               ),
+            ),
+
+          // Medicines section header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+            child: Text(
+              'Medicines',
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
           ),
 
           // Medicines list
-          FutureBuilder<List<Medicine>>(
-            future: _loadMedicines(),
-            builder: (ctx, snap) {
-              if (!snap.hasData) {
-                return const SliverFillRemaining(
-                  child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
-                );
-              }
-              final meds = snap.data!;
-              if (meds.isEmpty) {
-                return SliverFillRemaining(
-                  child: _EmptyMedicinesState(
+          Expanded(
+            child: FutureBuilder<List<Medicine>>(
+              future: _loadMedicines(),
+              builder: (ctx, snap) {
+                if (!snap.hasData) {
+                  return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+                }
+                final meds = snap.data!;
+                if (meds.isEmpty) {
+                  return _EmptyMedicinesState(
                     memberName: widget.member.name,
                     onAdd: () async {
                       final res = await Navigator.of(context).push(
@@ -272,12 +260,12 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                       );
                       if (res == true) setState(() {});
                     },
-                  ),
-                );
-              }
-              return SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (_, i) {
+                  );
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 100),
+                  itemCount: meds.length,
+                  itemBuilder: (_, i) {
                     final med = meds[i];
                     final isSelected = _selectedMedicineIds.contains(med.id);
                     return MedicineCard(
@@ -312,13 +300,10 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                       onHistoryChanged: () => setState(() {}),
                     );
                   },
-                  childCount: meds.length,
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 80)),
         ],
       ),
       floatingActionButton: _isSelectionMode

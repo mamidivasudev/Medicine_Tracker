@@ -560,13 +560,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
       appBar: _isSelectionMode
           ? AppBar(
               backgroundColor: AppColors.primarySurface,
+              elevation: 0,
               leading: IconButton(
-                icon: const Icon(Icons.close_rounded, color: AppColors.textOnDark),
+                icon: const Icon(Icons.close_rounded, color: AppColors.primaryDark),
                 onPressed: () => setState(() => _selectedMemberIds.clear()),
               ),
               title: Text(
                 '${_selectedMemberIds.length} Selected',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.textOnDark),
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: AppColors.primaryDark,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               actions: [
                 TextButton(
@@ -588,20 +592,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
             )
           : AppBar(
               backgroundColor: AppColors.bgSurface,
+              elevation: 0,
+              leading: IconButton(
+                icon: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.bgSubtle,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.menu_rounded, size: 20, color: AppColors.textPrimary),
+                ),
+                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+              ),
               title: _isSearching
                   ? TextField(
                       controller: _searchCtrl,
                       autofocus: true,
                       onChanged: (v) => setState(() => _searchQuery = v),
-                      style: const TextStyle(color: AppColors.textPrimary),
+                      style: const TextStyle(color: AppColors.textPrimary, fontSize: 15),
                       decoration: InputDecoration(
-                        hintText: 'Search family members...',
-                        hintStyle: const TextStyle(color: AppColors.textSubtle),
+                        hintText: 'Search members...',
+                        hintStyle: const TextStyle(color: AppColors.textSubtle, fontSize: 15),
                         border: InputBorder.none,
+                        filled: false,
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.clear_rounded,
-                                    color: AppColors.textSubtle),
+                                    color: AppColors.textSubtle, size: 20),
                                 onPressed: () {
                                   _searchCtrl.clear();
                                   setState(() => _searchQuery = '');
@@ -612,8 +630,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     )
                   : Row(
                       children: [
-                        const Icon(Icons.medical_services_rounded, color: AppColors.teal, size: 28),
-                        const SizedBox(width: 12),
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            gradient: AppColors.primaryGradient,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.medical_services_rounded,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -623,40 +653,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                 color: AppColors.textPrimary,
                                 fontWeight: FontWeight.w800,
-                                fontSize: 18,
+                                fontSize: 17,
                               ),
                             ),
                             Text(
                               dateLabel,
-                              style: const TextStyle(color: AppColors.textSubtle, fontSize: 12, fontWeight: FontWeight.w500),
+                              style: const TextStyle(
+                                color: AppColors.textSubtle,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ],
                         ),
                       ],
                     ),
               actions: [
-                // Water Reminder toggle
-                IconButton(
-                  icon: const Icon(Icons.water_drop_outlined, color: AppColors.textPrimary),
+                // Water Reminder
+                _AppBarIconBtn(
+                  icon: Icons.water_drop_outlined,
                   tooltip: 'Water Reminder',
-                  onPressed: () => _showWaterReminderDialog(context),
+                  onTap: () => _showWaterReminderDialog(context),
                 ),
-                // Sedentary (sitting/walk) Reminder toggle
-                IconButton(
-                  icon: const Icon(Icons.airline_seat_recline_normal_rounded, color: AppColors.textPrimary),
+                // Sedentary Reminder
+                _AppBarIconBtn(
+                  icon: Icons.airline_seat_recline_normal_rounded,
                   tooltip: 'Sedentary Reminder',
-                  onPressed: () => _showWalkReminderDialog(context),
+                  onTap: () => _showWalkReminderDialog(context),
                 ),
-                // Search toggle
-                IconButton(
-                  icon: Icon(
-                    _isSearching
-                        ? Icons.close_rounded
-                        : Icons.search_rounded,
-                    color: AppColors.textPrimary,
-                  ),
+                // Search
+                _AppBarIconBtn(
+                  icon: _isSearching ? Icons.close_rounded : Icons.search_rounded,
                   tooltip: 'Search',
-                  onPressed: () {
+                  onTap: () {
                     setState(() {
                       _isSearching = !_isSearching;
                       if (!_isSearching) {
@@ -667,11 +696,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   },
                 ),
                 // Analytics
-                IconButton(
-                  icon: Icon(Icons.analytics_rounded,
-                      color: _isPremium ? AppColors.textPrimary : AppColors.textSubtle),
+                _AppBarIconBtn(
+                  icon: Icons.analytics_rounded,
                   tooltip: 'Health Report (Premium)',
-                  onPressed: () {
+                  color: _isPremium ? AppColors.textPrimary : AppColors.textSubtle,
+                  onTap: () {
                     if (_isPremium) {
                       Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const AnalyticsScreen()),
@@ -685,6 +714,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     }
                   },
                 ),
+                const SizedBox(width: 4),
               ],
             ),
       drawer: _isSelectionMode ? null : _buildDrawer(context),
@@ -737,32 +767,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       // Section header
                       SliverToBoxAdapter(
                         child: Padding(
-                          padding:
-                              const EdgeInsets.symmetric(
-                                  horizontal: 20, vertical: 4),
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
                           child: Row(
                             children: [
-                              Text('Family Members',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineMedium),
+                              Text(
+                                'Family Members',
+                                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                               const Spacer(),
                               if (snap.hasData)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 3),
+                                      horizontal: 10, vertical: 4),
                                   decoration: BoxDecoration(
-                                    color: AppColors.teal
-                                        .withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(12),
+                                    color: AppColors.teal.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(20),
                                   ),
-                                  child: Text(
-                                    '${filteredMembers.length}',
-                                    style: const TextStyle(
-                                      color: AppColors.teal,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
-                                    ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.people_rounded,
+                                          size: 13, color: AppColors.teal),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '${filteredMembers.length}',
+                                        style: const TextStyle(
+                                          color: AppColors.teal,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                             ],
@@ -889,11 +927,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
               heroTag: 'add_member_fab',
               onPressed: _checkSubscriptionAndAddMember,
               backgroundColor: AppColors.primary,
-              elevation: 4,
+              elevation: 6,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               icon: const Icon(Icons.person_add_rounded, color: Colors.white, size: 20),
               label: const Text(
                 'Add Member',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  letterSpacing: 0.2,
+                ),
               ),
             ),
     );
@@ -1166,22 +1210,53 @@ class _DrawerItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-      leading: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: AppColors.primarySurface,
-          borderRadius: BorderRadius.circular(10),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySurface,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 19, color: AppColors.primary),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontSize: 11,
+                          color: AppColors.textSubtle,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              trailing ?? const Icon(Icons.chevron_right_rounded,
+                  color: AppColors.textSubtle, size: 18),
+            ],
+          ),
         ),
-        child: Icon(icon, size: 20, color: AppColors.primary),
       ),
-      title: Text(label, style: Theme.of(context).textTheme.titleMedium),
-      subtitle: subtitle != null
-          ? Text(subtitle!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 11))
-          : null,
-      trailing: trailing ?? const Icon(Icons.chevron_right_rounded, color: AppColors.textSubtle, size: 18),
     );
   }
 }
@@ -1194,48 +1269,109 @@ class _EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.symmetric(horizontal: 36),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Illustration
             Container(
-              padding: const EdgeInsets.all(28),
+              width: 120,
+              height: 120,
               decoration: BoxDecoration(
-                gradient: AppColors.primaryGradient,
+                gradient: AppColors.heroGradient,
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primary.withOpacity(0.3),
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
+                    color: AppColors.primary.withOpacity(0.25),
+                    blurRadius: 32,
+                    offset: const Offset(0, 10),
                   ),
                 ],
               ),
               child: const Icon(
                 Icons.family_restroom_rounded,
-                size: 60,
+                size: 56,
                 color: Colors.white,
               ),
             ),
             const SizedBox(height: 28),
             Text(
               'No family members yet',
-              style: Theme.of(context).textTheme.headlineMedium,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 10),
             Text(
               'Add your first family member to start tracking medicines and reminders.',
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.textSubtle,
+                height: 1.5,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
-            ElevatedButton.icon(
-              onPressed: onAddMember,
-              icon: const Icon(Icons.person_add_rounded),
-              label: const Text('Add First Member'),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: onAddMember,
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                icon: const Icon(Icons.person_add_rounded, size: 20),
+                label: const Text(
+                  'Add First Member',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+              ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AppBarIconBtn extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final Color? color;
+
+  const _AppBarIconBtn({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            width: 36,
+            height: 36,
+            margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.bgSubtle,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              icon,
+              size: 18,
+              color: color ?? AppColors.textPrimary,
+            ),
+          ),
         ),
       ),
     );
