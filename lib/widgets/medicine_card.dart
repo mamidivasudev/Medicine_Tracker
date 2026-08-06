@@ -187,7 +187,7 @@ class _MedicineCardState extends State<MedicineCard> {
   Widget build(BuildContext context) {
     final slots = _timeSlots;
     final expired = _isExpired;
-    final lowStock = _isPremium && _isLowStock;
+    final lowStock = _isLowStock;
 
     // Border color priority: selected > expired > normal
     Color borderColor = AppColors.borderLight;

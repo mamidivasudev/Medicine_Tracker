@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../db/database.dart';
 import '../models/medicine.dart';
 import '../theme/app_theme.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 
 class MedicineHistoryScreen extends StatefulWidget {
   final Medicine medicine;
@@ -84,6 +87,50 @@ class _MedicineHistoryScreenState extends State<MedicineHistoryScreen> {
     }
   }
 
+  Future<void> _exportPdf() async {
+    final logs = await _loadLogs();
+    final pdf = pw.Document();
+
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text('Medicine History Report', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
+              pw.SizedBox(height: 10),
+              pw.Text('Medicine: ${widget.medicine.medicineName}'),
+              pw.Text('Dosage: ${widget.medicine.dosage ?? "N/A"}'),
+              pw.Text('Generated on: ${_formatDateTime(DateTime.now().toIso8601String())}'),
+              pw.SizedBox(height: 20),
+              pw.Table.fromTextArray(
+                context: context,
+                data: const <List<String>>[
+                  <String>['#', 'Status', 'Time'],
+                ]..addAll(
+                  List.generate(logs.length, (index) {
+                    final log = logs[index];
+                    return [
+                      (logs.length - index).toString(),
+                      log['status'].toString(),
+                      _formatDateTime(log['action_time'].toString()),
+                    ];
+                  }),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    await Printing.sharePdf(
+      bytes: await pdf.save(),
+      filename: '${widget.medicine.medicineName}_history.pdf',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -117,6 +164,13 @@ class _MedicineHistoryScreenState extends State<MedicineHistoryScreen> {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.picture_as_pdf_rounded, color: AppColors.teal),
+            tooltip: 'Export PDF',
+            onPressed: _exportPdf,
+          ),
+        ],
       ),
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _loadLogs(),

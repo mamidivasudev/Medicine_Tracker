@@ -15,6 +15,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _expiryAlerts = true;
   int _lowStockThreshold = 5;
   bool _use24HourFormat = true;
+  bool _useBiometric = false;
 
   @override
   void initState() {
@@ -30,6 +31,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _expiryAlerts = prefs.getBool('notif_expiry') ?? true;
       _lowStockThreshold = prefs.getInt('low_stock_threshold') ?? 5;
       _use24HourFormat = prefs.getBool('use_24hr_format') ?? true;
+      _useBiometric = prefs.getBool('use_biometric') ?? false;
     });
   }
 
@@ -200,6 +202,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 10),
           _SettingsCard(
             children: [
+              _ToggleTile(
+                icon: Icons.fingerprint_rounded,
+                iconColor: AppColors.primary,
+                title: 'Biometric App Lock',
+                subtitle: 'Require authentication to open app',
+                value: _useBiometric,
+                onChanged: (v) {
+                  setState(() => _useBiometric = v);
+                  _saveSetting('use_biometric', v);
+                },
+              ),
+              const Divider(height: 1, indent: 56),
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),

@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
 import '../db/database.dart';
 import '../services/notification_service.dart';
+import 'package:local_auth/local_auth.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -78,6 +79,21 @@ class _SplashScreenState extends State<SplashScreen>
     }
 
     final isLoggedIn = prefs.containsKey('gmail_id');
+    final useBiometric = prefs.getBool('use_biometric') ?? false;
+
+    if (isLoggedIn && useBiometric) {
+      final LocalAuthentication auth = LocalAuthentication();
+      try {
+        final bool didAuthenticate = await auth.authenticate(
+          localizedReason: 'Please authenticate to access MedTracker',
+        );
+        if (!didAuthenticate) {
+          return; // Stay on splash if they cancel or fail
+        }
+      } catch (e) {
+        print('Biometric error: $e');
+      }
+    }
 
     if (isLoggedIn) {
       try {

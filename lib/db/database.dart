@@ -28,7 +28,7 @@ class AppDatabase {
 
     return await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -45,6 +45,18 @@ class AppDatabase {
     }
     if (oldVersion < 4) {
       await db.execute("ALTER TABLE medicine ADD COLUMN medicine_type TEXT DEFAULT 'Pills';");
+    }
+    if (oldVersion < 5) {
+      await db.execute('ALTER TABLE medicine ADD COLUMN image_path TEXT;');
+      await db.execute('ALTER TABLE medicine ADD COLUMN barcode TEXT;');
+      await db.execute('''
+        CREATE TABLE appointment (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          doctor_name TEXT,
+          appointment_time TEXT,
+          notes TEXT
+        );
+      ''');
     }
   }
 
@@ -73,7 +85,18 @@ class AppDatabase {
         shop_name TEXT,
         shop_number TEXT,
         shop_address TEXT,
-        medicine_type TEXT DEFAULT 'Pills'
+        medicine_type TEXT DEFAULT 'Pills',
+        image_path TEXT,
+        barcode TEXT
+      );
+    ''');
+
+    await db.execute('''
+      CREATE TABLE appointment (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        doctor_name TEXT,
+        appointment_time TEXT,
+        notes TEXT
       );
     ''');
 

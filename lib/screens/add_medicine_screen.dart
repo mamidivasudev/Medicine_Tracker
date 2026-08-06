@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import '../db/database.dart';
 import '../models/medicine.dart';
 import '../services/notification_service.dart';
@@ -28,6 +31,8 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
   final _shopNumberCtrl = TextEditingController();
   final _shopAddressCtrl = TextEditingController();
   String _selectedType = 'Pills';
+  String? _imagePath;
+  String? _barcode;
 
   bool _hasMorning = false;
   bool _hasAfternoon = false;
@@ -75,6 +80,8 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
       _shopNameCtrl.text = med.shopName ?? '';
       _shopNumberCtrl.text = med.shopNumber ?? '';
       _shopAddressCtrl.text = med.shopAddress ?? '';
+      _imagePath = med.imagePath;
+      _barcode = med.barcode;
 
       final times = med.reminderTime.split(',');
       for (final t in times) {
@@ -222,6 +229,8 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
         shopNumber: _shopNumberCtrl.text.trim().isEmpty ? null : _shopNumberCtrl.text.trim(),
         shopAddress: _shopAddressCtrl.text.trim().isEmpty ? null : _shopAddressCtrl.text.trim(),
         medicineType: _selectedType,
+        imagePath: _imagePath,
+        barcode: _barcode,
       );
 
       final db = await AppDatabase().database;
@@ -252,6 +261,8 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
           _shopNameCtrl.clear();
           _shopNumberCtrl.clear();
           _shopAddressCtrl.clear();
+          _imagePath = null;
+          _barcode = null;
           // Let the user know they can now add the next one.
           FocusScope.of(context).unfocus();
         }
@@ -468,6 +479,107 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                     textInputAction: TextInputAction.next,
                     onChanged: (v) => _updateEndDateBasedOnStock(),
                   ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Media Section
+            _SectionCard(
+              title: 'Media & Barcode',
+              icon: Icons.camera_alt_rounded,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () async {
+                          final picker = ImagePicker();
+                          final xfile = await picker.pickImage(source: ImageSource.camera);
+                          if (xfile != null) {
+                            setState(() => _imagePath = xfile.path);
+                          }
+                        },
+                        icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                        label: const Text('Take Photo'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primarySurface,
+                          foregroundColor: AppColors.primary,
+                          elevation: 0,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () async {
+                          final res = await Navigator.push<String>(
+                            context,
+                            MaterialPageRoute(builder: (_) => const BarcodeScannerScreen()),
+                          );
+                          if (res != null) {
+                            setState(() => _barcode = res);
+                          }
+                        },
+                        icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                        label: const Text('Scan Barcode'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primarySurface,
+                          foregroundColor: AppColors.primary,
+                          elevation: 0,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_imagePath != null || _barcode != null) ...[
+                  const SizedBox(height: 12),
+                  if (_imagePath != null)
+                    Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.file(
+                            File(_imagePath!),
+                            height: 120,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        Positioned(
+                          right: 8,
+                          top: 8,
+                          child: InkWell(
+                            onTap: () => setState(() => _imagePath = null),
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                              child: const Icon(Icons.close, size: 16, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  if (_imagePath != null && _barcode != null) const SizedBox(height: 8),
+                  if (_barcode != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: AppColors.teal.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.qr_code_rounded, size: 16, color: AppColors.teal),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text('Barcode: $_barcode', style: const TextStyle(color: AppColors.teal, fontSize: 13))),
+                          InkWell(
+                            onTap: () => setState(() => _barcode = null),
+                            child: const Icon(Icons.close, size: 16, color: AppColors.teal),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ],
             ),
@@ -891,5 +1003,24 @@ class _TimeSlotTile extends StatelessWidget {
             Switch.adaptive(
               value: isEnabled,
               onChanged: onToggle,
+  }
+}
+
+class BarcodeScannerScreen extends StatelessWidget {
+  const BarcodeScannerScreen({super.key});
+  
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Scan Barcode')),
+      body: MobileScanner(
+        onDetect: (capture) {
+          final List<Barcode> barcodes = capture.barcodes;
+          if (barcodes.isNotEmpty && barcodes.first.rawValue != null) {
+            Navigator.pop(context, barcodes.first.rawValue);
+          }
+        },
+      ),
+    );
   }
 }

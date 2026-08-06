@@ -13,6 +13,50 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:permission_handler/permission_handler.dart';
 
+@pragma('vm:entry-point')
+void notificationTapBackground(NotificationResponse notificationResponse) async {
+  if (notificationResponse.payload != null && notificationResponse.actionId != null) {
+    try {
+      final db = await AppDatabase().database;
+      final payload = jsonDecode(notificationResponse.payload!);
+      final medId = payload['medicineId'];
+      final action = notificationResponse.actionId;
+      
+      if (action == 'id_take' && medId != null) {
+        await db.insert('medicine_log', {
+          'medicine_id': medId,
+          'status': 'Taken',
+          'action_time': DateTime.now().toIso8601String(),
+        });
+        await db.rawUpdate('UPDATE medicine SET current_stock = current_stock - 1 WHERE id = ? AND current_stock > 0', [medId]);
+      } else if (action == 'id_skip' && medId != null) {
+        await db.insert('medicine_log', {
+          'medicine_id': medId,
+          'status': 'Missed',
+          'action_time': DateTime.now().toIso8601String(),
+        });
+      } else if (action == 'id_snooze') {
+        // Simple snooze: Just schedule another notification in 10 mins
+        final plugin = FlutterLocalNotificationsPlugin();
+        await plugin.show(
+          id: medId * 100, // random id
+          title: '💊 Snoozed Reminder',
+          body: 'Time to take your snoozed medicine!',
+          notificationDetails: const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'medicine_alarm_channel',
+              'Medicine Reminders',
+              importance: Importance.max,
+              priority: Priority.max,
+            )
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+}
+
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Water Drink & Sedentary (Walk) alarm callbacks.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -115,6 +159,11 @@ void alarmCallback(int id, Map<String, dynamic> params) async {
       playSound: true,
       enableVibration: true,
       vibrationPattern: Int64List.fromList([0, 400, 200, 400]),
+      actions: <AndroidNotificationAction>[
+        const AndroidNotificationAction('id_take', 'Take'),
+        const AndroidNotificationAction('id_skip', 'Skip'),
+        const AndroidNotificationAction('id_snooze', 'Snooze (10m)'),
+      ],
     );
 
     await plugin.show(
@@ -153,8 +202,9 @@ class NotificationService {
     try {
       await _plugin.initialize(
         settings: settings,
+        onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
         onDidReceiveNotificationResponse: (details) {
-          // Handle notification tap if needed
+          // Handle foreground tap if needed
         },
       );
     } catch (_) {}
@@ -299,8 +349,14 @@ class NotificationService {
               playSound: true,
               enableVibration: true,
               vibrationPattern: Int64List.fromList([0, 400, 200, 400]),
+              actions: <AndroidNotificationAction>[
+                const AndroidNotificationAction('id_take', 'Take'),
+                const AndroidNotificationAction('id_skip', 'Skip'),
+                const AndroidNotificationAction('id_snooze', 'Snooze (10m)'),
+              ],
             ),
           ),
+          payload: jsonEncode({'medicineId': medicine.id}),
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
           matchDateTimeComponents: DateTimeComponents.time,
         );
@@ -342,6 +398,34 @@ class NotificationService {
             await scheduleDailyMedicineNotification(medicine);
           }
         } catch (_) {}
+      }
+      
+      // Also check stock when rescheduling
+      await checkLowStock();
+    } catch (_) {}
+  }
+
+  Future<void> checkLowStock() async {
+    try {
+      final db = await AppDatabase().database;
+      final meds = await db.query('medicine', where: 'current_stock < ? AND current_stock > 0', whereArgs: [5]);
+      for (int i = 0; i < meds.length; i++) {
+        final med = meds[i];
+        final name = med['medicine_name'];
+        final stock = med['current_stock'];
+        
+        await _plugin.show(
+          id: 999000 + i,
+          title: '⚠️ Low Stock Alert',
+          body: 'You only have $stock units of $name remaining. Time to refill!',
+          notificationDetails: const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'low_stock_channel',
+              'Low Stock Alerts',
+              importance: Importance.high,
+            )
+          ),
+        );
       }
     } catch (_) {}
   }
